@@ -94,6 +94,14 @@ function condition_burrow(tab,burrow, negate)
 end
 
 --- @param tab conditions
+--- @param pos coord
+--- @param negate { negate : boolean }|nil
+function condition_position(tab, pos, negate)
+    local pred = function(item) return same_xyz(pos, xyz2pos(dfhack.items.getPosition(item))) end
+    addPositiveOrNegative(tab, pred, negate)
+end
+
+--- @param tab conditions
 --- @param match number|string
 --- @param negate { negate : boolean }|nil
 function condition_type(tab, match, negate)
@@ -427,6 +435,17 @@ local positionals = argparse.processArgsGetopt({ ... }, {
         local burrow = dfhack.burrows.findByName(name,true)
         if burrow then condition_burrow(conditions, burrow, { negate = true })
         else qerror('burrow '..name..' not found') end
+    end
+  },
+  { nil, 'here',
+    handler = function ()
+        local pos = require('gui.dwarfmode').getCursorPos()
+        local item = not pos and dfhack.gui.getSelectedItem(true)
+        if item then pos = xyz2pos(dfhack.items.getPosition(item)) end
+        if not pos or pos.x < 0 then
+            qerror('--here needs the keyboard cursor or a selected item on the map')
+        end
+        condition_position(conditions, pos)
     end
   },
   { 'r', 'reachable',
