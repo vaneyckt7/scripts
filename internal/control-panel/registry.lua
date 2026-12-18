@@ -234,7 +234,7 @@ PREFERENCES_BY_IDX = {
     {
         name='BLOCK_MULTITHREADING',
         label='Keep DF multithreading off',
-        desc='Turn DF\'s multithreading option off every frame, even when DF turns it on after a frame rate drop. DF\'s multithreaded line-of-sight code can corrupt data or crash the game.',
+        desc='Turn DF\'s multithreading option off every frame, even when DF turns it on after a frame rate drop. DF\'s multithreaded line-of-sight code can corrupt data or crash the game. DF\'s own setting is saved as off when you close its settings screen.',
         default=false,
         get_fn=dfhack.internal.getBlockMultithreading,
         set_fn=dfhack.internal.setBlockMultithreading,
