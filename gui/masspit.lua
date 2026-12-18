@@ -187,6 +187,10 @@ end
 
 function Masspit:setPit(_, choice)
     local pit = findPit(choice.zone_id)
+    if not pit then -- removed while the list was open
+        self:showPondPits()
+        return
+    end
     self.pit_id = pit.id
     self.pitted = false
     self.pit_choices = {}
