@@ -249,7 +249,9 @@ function Masspit:pitSelected()
     local count = 0
     for _, c in ipairs(self.pit_choices) do
         local unit = df.unit.find(c.unit_id)
-        if c.selected and unit and not isAssigned(pit, c.unit_id) then
+        if c.selected and unit and unit.flags1.caged and not dfhack.units.isDead(unit)
+            and not isAssigned(pit, c.unit_id)
+        then
             unit.general_refs:insert("#", { new = df.general_ref_building_civzone_assignedst, building_id=pit.id })
             pit.assigned_units:insert("#", unit.id)
             count = count + 1
