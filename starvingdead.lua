@@ -49,7 +49,7 @@ local function get_remains_key(unit)
         unit.appearance.size_modifier, table.concat(shape, ','))
 end
 
-local function do_decay()
+function do_decay()
     local decay_exponent = state.decay_rate / (state.death_threshold * 28)
     local attribute_decay = (ATTRIBUTE_THRESHOLD_PERCENT ^ decay_exponent) / 100
     local now = get_normalized_tick()
