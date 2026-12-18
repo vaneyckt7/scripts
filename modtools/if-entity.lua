@@ -15,8 +15,8 @@ if not args.id or not args.cmd or args.help then
     return
 end
 
-if df.global.gamemode ~= df.game_mode.DWARF or not dfhack.isMapLoaded() then
-    error('emigration needs a loaded fortress map to work')
+if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
+    error('modtools/if-entity needs a loaded fortress map to work')
 end
 
 

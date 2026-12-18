@@ -31,7 +31,8 @@ Template for new versions:
 ## New Features
 
 ## Fixes
-- `autofish`, `autotraining`, `emigration`, `fix/protect-nicks`, `fix/repause`, `hermit`, `husbandry`, `idle-crafting`, `immortal-cravings`, `prioritize`, `source`, `warn-stranded`: no longer start, or try to save their settings, in the arena
+- `autofish`, `autotraining`, `deteriorate`, `emigration`, `fix/protect-nicks`, `fix/repause`, `hermit`, `husbandry`, `idle-crafting`, `immortal-cravings`, `prioritize`, `source`, `warn-stranded`: no longer start, or try to save their settings, in the arena
+- `combine`, `dead-noble`, `modtools/if-entity`: refuse to run in the arena, as they already did outside fortress mode
 
 ## Misc Improvements
 

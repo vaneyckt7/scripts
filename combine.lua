@@ -866,7 +866,7 @@ end
 -- main program starts here
 local function main()
 
-    if df.global.gamemode ~= df.game_mode.DWARF or not dfhack.isMapLoaded() then
+    if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
         qerror('combine needs a loaded fortress map to work')
     end
 
