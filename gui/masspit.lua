@@ -54,9 +54,30 @@ function Masspit:init()
                     on_select = self:callback("focusOnZone"),
                     on_submit = self:callback("setPit")
                 },
-                widgets.List{
+                widgets.Panel{
                     view_id = 'pitted',
                     frame = { l = 0, t = 2 },
+                    subviews = {
+                        widgets.List{
+                            view_id = 'pit_list',
+                            frame = { l = 0, t = 0, b = 3 },
+                            on_submit = self:callback("togglePitChoice"),
+                        },
+                        widgets.HotkeyLabel{
+                            frame = { l = 0, b = 1 },
+                            label = 'Toggle all',
+                            key = 'CUSTOM_CTRL_A',
+                            on_activate = self:callback("toggleAllPitChoices"),
+                            enabled = function() return not self.pitted end,
+                        },
+                        widgets.HotkeyLabel{
+                            frame = { l = 0, b = 0 },
+                            label = 'Pit selected creatures',
+                            key = 'CUSTOM_CTRL_P',
+                            on_activate = self:callback("pitSelected"),
+                            enabled = function() return not self.pitted end,
+                        },
+                    },
                 },
             }
         },
@@ -155,36 +176,92 @@ function Masspit:setStockpile(_, choice)
     end
 end
 
+local function findPit(pit_id)
+    return utils.binsearch(df.global.world.buildings.other.ACTIVITY_ZONE, pit_id, 'id')
+end
+
+-- Prevents duplicate units in assignments, which can cause crashes.
+local function isAssigned(pit, unit_id)
+    return utils.linear_index(pit.assigned_units, unit_id) ~= nil
+end
+
 function Masspit:setPit(_, choice)
-    self.pit = utils.binsearch(df.global.world.buildings.other.ACTIVITY_ZONE, choice.zone_id, 'id')
-
-    self.subviews.label.text_to_wrap = ([[Pitting %s units.]]):format(#self.caged_units)
-    self.subviews.label:updateLayout()
-
-    local choices = {}
+    local pit = findPit(choice.zone_id)
+    self.pit_id = pit.id
+    self.pitted = false
+    self.pit_choices = {}
 
     for _, unit_id in pairs(self.caged_units) do
-        local unit = df.unit.find(unit_id)
-        local unit_name = dfhack.units.getReadableName(unit)
+        local assigned = isAssigned(pit, unit_id)
+        table.insert(self.pit_choices, {
+            unit_id = unit_id,
+            name = dfhack.units.getReadableName(df.unit.find(unit_id)),
+            assigned = assigned,
+            selected = not assigned,
+        })
+    end
 
-        -- Prevents duplicate units in assignments, which can cause crashes.
-        local duplicate = false
-        for _, assigned_unit in pairs(self.pit.assigned_units) do
-            if assigned_unit == unit.id then
-                duplicate = true
-            end
-        end
+    self.subviews.label.text_to_wrap = 'Select the creatures to pit.'
+    self.subviews.label:updateLayout()
+    self:refreshPitList()
+    self.subviews.pages:setSelected('pitted')
+end
 
-        table.insert(choices, { text = ([[%s: %s%s]]):format(unit.id, unit_name, duplicate and " (ALREADY ASSIGNED)" or "") })
+function Masspit:refreshPitList()
+    local choices = {}
 
-        if not duplicate then
-            unit.general_refs:insert("#", { new = df.general_ref_building_civzone_assignedst, building_id=self.pit.id })
-            self.pit.assigned_units:insert("#", unit.id)
+    for _, c in ipairs(self.pit_choices) do
+        local box = (c.assigned or self.pitted) and '' or c.selected and '[x] ' or '[ ] '
+        local status = c.assigned and ' (ALREADY ASSIGNED)' or self.pitted and c.selected and ' (PITTED)' or ''
+        table.insert(choices, { text = ([[%s%s: %s%s]]):format(box, c.unit_id, c.name, status), data = c })
+    end
+
+    local list = self.subviews.pit_list
+    list:setChoices(choices, list:getSelected())
+end
+
+function Masspit:togglePitChoice(_, choice)
+    if self.pitted or not choice or choice.data.assigned then return end
+    choice.data.selected = not choice.data.selected
+    self:refreshPitList()
+end
+
+function Masspit:toggleAllPitChoices()
+    local any_unselected = false
+    for _, c in ipairs(self.pit_choices) do
+        any_unselected = any_unselected or not c.assigned and not c.selected
+    end
+    for _, c in ipairs(self.pit_choices) do
+        c.selected = not c.assigned and any_unselected
+    end
+    self:refreshPitList()
+end
+
+function Masspit:pitSelected()
+    -- the game may have run since the list was shown, so look everything up again
+    local pit = findPit(self.pit_id)
+    if not pit then
+        self.subviews.label.text_to_wrap = 'The pit/pond zone no longer exists.'
+        self.subviews.label:updateLayout()
+        return
+    end
+
+    local count = 0
+    for _, c in ipairs(self.pit_choices) do
+        local unit = df.unit.find(c.unit_id)
+        if c.selected and unit and not isAssigned(pit, c.unit_id) then
+            unit.general_refs:insert("#", { new = df.general_ref_building_civzone_assignedst, building_id=pit.id })
+            pit.assigned_units:insert("#", unit.id)
+            count = count + 1
+        else
+            c.selected = false
         end
     end
 
-    self.subviews.pages.subviews.pitted:setChoices(choices)
-    self.subviews.pages:setSelected('pitted')
+    self.pitted = true
+    self.subviews.label.text_to_wrap = ([[Pitted %s units.]]):format(count)
+    self.subviews.label:updateLayout()
+    self:refreshPitList()
 end
 
 function Masspit:onInput(keys)

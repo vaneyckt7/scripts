@@ -33,6 +33,7 @@ Template for new versions:
 ## Fixes
 
 ## Misc Improvements
+- `gui/masspit`: choose which of the caged creatures to pit before they are assigned
 
 ## Removed
 
