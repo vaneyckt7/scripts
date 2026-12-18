@@ -285,6 +285,10 @@ if dfhack_flags.module then
     return
 end
 
+if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
+    qerror('needs a loaded fortress map to work')
+end
+
 if dfhack_flags.enable then
     if dfhack_flags.enable_state then
         do_enable()

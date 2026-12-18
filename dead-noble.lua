@@ -1236,7 +1236,7 @@ local function main(args)
         print(dfhack.script_help())
         return
     end
-    if df.global.gamemode ~= df.game_mode.DWARF then
+    if not dfhack.world.isFortressMode() then
         qerr('only available in fortress mode')
     end
     local cmd = positionals[1]
