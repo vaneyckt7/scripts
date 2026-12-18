@@ -195,6 +195,10 @@ the filter is described.
     Corresponds to ``--inside``. The ``burrow`` argument must be a burrow
     object, not a string.
 
+* ``condition_position(tab, pos, negate)``
+    Corresponds to ``--here``: items lying on the tile ``pos`` (a coord), not
+    carried by a creature.
+
 * ``condition_type(tab, match, negate)``
     If ``match`` is a string, this corresponds to ``--type <match>``. Also
     accepts numbers, matching against ``item:getType()``.

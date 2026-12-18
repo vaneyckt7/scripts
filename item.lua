@@ -97,7 +97,9 @@ end
 --- @param pos coord
 --- @param negate { negate : boolean }|nil
 function condition_position(tab, pos, negate)
-    local pred = function(item) return same_xyz(pos, xyz2pos(dfhack.items.getPosition(item))) end
+    local pred = function(item)
+        return same_xyz(pos, xyz2pos(dfhack.items.getPosition(item))) and not is_held_by_unit(item)
+    end
     addPositiveOrNegative(tab, pred, negate)
 end
 
@@ -465,7 +467,6 @@ local positionals = argparse.processArgsGetopt({ ... }, {
   { nil, 'here',
     handler = function ()
         condition_position(conditions, get_here_pos())
-        table.insert(conditions, function(it) return not is_held_by_unit(it) end)
     end
   },
   { 'r', 'reachable',

@@ -5,9 +5,15 @@ local item = reqscript('item')
 function test.condition_position()
     local conds = {}
     item.condition_position(conds, xyz2pos(1, 2, 3))
-    mock.patch(dfhack.items, 'getPosition', function(pos) return pos.x, pos.y, pos.z end, function()
-        expect.true_(conds[1](xyz2pos(1, 2, 3)))
+    local here, carried = xyz2pos(1, 2, 3), xyz2pos(1, 2, 3)
+    mock.patch({
+        {dfhack.items, 'getPosition', function(pos) return pos.x, pos.y, pos.z end},
+        {dfhack.items, 'getHolderUnit', function(it) return it == carried and {} or nil end},
+        {dfhack.items, 'getContainer', mock.func()},
+    }, function()
+        expect.true_(conds[1](here))
         expect.false_(conds[1](xyz2pos(1, 2, 4)))
+        expect.false_(conds[1](carried)) -- a creature on the tile carries it
     end)
     mock.patch(dfhack.items, 'getPosition', mock.func(), function() -- item has no position
         expect.false_(conds[1]({}))
