@@ -623,7 +623,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         return
     end
 
-    if sc ~= SC_MAP_LOADED or df.global.gamemode ~= df.game_mode.DWARF then
+    if sc ~= SC_MAP_LOADED or not dfhack.world.isFortressMode() then
         return
     end
 
@@ -720,7 +720,7 @@ if dfhack_flags.module then
     return
 end
 
-if df.global.gamemode ~= df.game_mode.DWARF then
+if not dfhack.world.isFortressMode() then
     qerror('this tool requires a loaded fort')
 end
 

@@ -18,7 +18,7 @@ local function persist_state()
 end
 
 dfhack.onStateChange[GLOBAL_KEY] = function(sc)
-    if sc ~= SC_MAP_LOADED or df.global.gamemode ~= df.game_mode.DWARF then
+    if sc ~= SC_MAP_LOADED or not dfhack.world.isFortressMode() then
         return
     end
     ignoresCache = dfhack.persistent.getSiteData(GLOBAL_KEY, {})

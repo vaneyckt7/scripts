@@ -31,6 +31,7 @@ Template for new versions:
 ## New Features
 
 ## Fixes
+- `autofish`, `autotraining`, `emigration`, `fix/protect-nicks`, `fix/repause`, `hermit`, `husbandry`, `idle-crafting`, `immortal-cravings`, `prioritize`, `source`, `warn-stranded`: no longer start, or try to save their settings, in the arena
 
 ## Misc Improvements
 
