@@ -54,6 +54,13 @@ local function do_decay()
     local attribute_decay = (ATTRIBUTE_THRESHOLD_PERCENT ^ decay_exponent) / 100
     local now = get_normalized_tick()
 
+    -- forget remains that have not walked for a year, before new risings can match them
+    for key, risen in pairs(state.risen) do
+        if now - risen.last > TICKS_PER_YEAR then
+            state.risen[key] = nil
+        end
+    end
+
     for _, unit in pairs(df.global.world.units.active) do
         if (unit.enemy.undead and not unit.flags1.inactive) then
             for _,attribute in pairs(unit.body.physical_attrs) do
@@ -69,13 +76,6 @@ local function do_decay()
             if now - risen.first > state.death_threshold * TICKS_PER_MONTH then
                 unit.animal.vanish_countdown = 1
             end
-        end
-    end
-
-    -- forget remains that have not walked for a year
-    for key, risen in pairs(state.risen) do
-        if now - risen.last > TICKS_PER_YEAR then
-            state.risen[key] = nil
         end
     end
 end
