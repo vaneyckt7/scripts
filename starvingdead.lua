@@ -13,6 +13,7 @@ local function get_default_state()
       decay_rate=1,
       death_threshold=6,
       last_cycle_tick=0,
+      risen={},
   }
 end
 
@@ -33,9 +34,25 @@ local TICKS_PER_DAY = 1200
 local TICKS_PER_MONTH = 28 * TICKS_PER_DAY
 local TICKS_PER_YEAR = 12 * TICKS_PER_MONTH
 
+local function get_normalized_tick()
+    return dfhack.world.ReadCurrentTick() + TICKS_PER_YEAR * dfhack.world.ReadCurrentYear()
+end
+
+-- Undead that are killed rise again as new units whose time_on_site starts over,
+-- but the new unit keeps the dead creature's race, caste, sex, birth time and body shape.
+local function get_remains_key(unit)
+    local shape = {}
+    for _, modifier in ipairs(unit.appearance.body_modifiers) do
+        table.insert(shape, modifier)
+    end
+    return ('%d:%d:%d:%d:%d:%d:%s'):format(unit.race, unit.caste, unit.sex, unit.birth_year, unit.birth_time,
+        unit.appearance.size_modifier, table.concat(shape, ','))
+end
+
 local function do_decay()
     local decay_exponent = state.decay_rate / (state.death_threshold * 28)
     local attribute_decay = (ATTRIBUTE_THRESHOLD_PERCENT ^ decay_exponent) / 100
+    local now = get_normalized_tick()
 
     for _, unit in pairs(df.global.world.units.active) do
         if (unit.enemy.undead and not unit.flags1.inactive) then
@@ -43,15 +60,24 @@ local function do_decay()
                 attribute.value = math.floor(attribute.value - (attribute.value * attribute_decay))
             end
 
-            if unit.usable_interaction.time_on_site > (state.death_threshold * TICKS_PER_MONTH) then
+            local key = get_remains_key(unit)
+            local risen = state.risen[key] or {first=now}
+            risen.first = math.min(risen.first, now - unit.usable_interaction.time_on_site)
+            risen.last = now
+            state.risen[key] = risen
+
+            if now - risen.first > state.death_threshold * TICKS_PER_MONTH then
                 unit.animal.vanish_countdown = 1
             end
         end
     end
-end
 
-local function get_normalized_tick()
-    return dfhack.world.ReadCurrentTick() + TICKS_PER_YEAR * dfhack.world.ReadCurrentYear()
+    -- forget remains that have not walked for a year
+    for key, risen in pairs(state.risen) do
+        if now - risen.last > TICKS_PER_YEAR then
+            state.risen[key] = nil
+        end
+    end
 end
 
 timeout_id = timeout_id or nil

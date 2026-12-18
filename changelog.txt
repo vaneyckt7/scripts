@@ -31,6 +31,7 @@ Template for new versions:
 ## New Features
 
 ## Fixes
+- `starvingdead`: undead that are destroyed and rise again no longer start a new six months each time they rise
 
 ## Misc Improvements
 

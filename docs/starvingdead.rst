@@ -7,7 +7,8 @@ starvingdead
 
 With this tool running, all undead that have been on the map for one month
 gradually decay, losing strength, speed, and toughness. After six months,
-they collapse upon themselves, never to be reanimated.
+they collapse upon themselves, never to be reanimated. An undead that is
+destroyed and rises again keeps counting from when its remains first rose.
 
 Strength lost is proportional to the time until death, all units will have
 roughly 10% of each of their attributes' values when they succumb to decay.
