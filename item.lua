@@ -101,6 +101,31 @@ function condition_position(tab, pos, negate)
     addPositiveOrNegative(tab, pred, negate)
 end
 
+--- @param item item
+--- @return boolean
+function is_held_by_unit(item)
+    while item do
+        if dfhack.items.getHolderUnit(item) then return true end
+        item = dfhack.items.getContainer(item)
+    end
+    return false
+end
+
+--- The tile for --here: the selected item's, else the keyboard cursor's.
+--- The selected item goes first: the cursor keeps its position in views that don't show it.
+--- @return coord
+function get_here_pos()
+    local item = dfhack.gui.getSelectedItem(true)
+    if item and is_held_by_unit(item) then
+        qerror('--here: the selected item is carried by a creature; select an item on the ground')
+    end
+    local pos = item and xyz2pos(dfhack.items.getPosition(item)) or require('gui.dwarfmode').getCursorPos()
+    if not pos or pos.x < 0 then
+        qerror('--here needs a selected item on the map or the keyboard cursor')
+    end
+    return pos
+end
+
 --- @param tab conditions
 --- @param match number|string
 --- @param negate { negate : boolean }|nil
@@ -439,13 +464,8 @@ local positionals = argparse.processArgsGetopt({ ... }, {
   },
   { nil, 'here',
     handler = function ()
-        local pos = require('gui.dwarfmode').getCursorPos()
-        local item = not pos and dfhack.gui.getSelectedItem(true)
-        if item then pos = xyz2pos(dfhack.items.getPosition(item)) end
-        if not pos or pos.x < 0 then
-            qerror('--here needs the keyboard cursor or a selected item on the map')
-        end
-        condition_position(conditions, pos)
+        condition_position(conditions, get_here_pos())
+        table.insert(conditions, function(it) return not is_held_by_unit(it) end)
     end
   },
   { 'r', 'reachable',

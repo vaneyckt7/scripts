@@ -49,8 +49,8 @@ Examples
     flood-fill to create a burrow covering an entire cavern layer).
 
 ``item forbid --here``
-    Forbid all items on the tile of the selected item (or under the keyboard
-    cursor).
+    Forbid all items on the tile of the selected item (or, with nothing
+    selected, under the keyboard cursor).
 
 ``item melt -t weapon -m steel --max-quality 3``
     Designate all steel weapons whose core quality is at most superior for
@@ -91,9 +91,9 @@ Options
     Only include items outside the given burrow.
 
 ``--here``
-    Only include items on the tile under the keyboard cursor or, if there is no
-    cursor, on the tile of the selected item. Items in containers on that tile
-    count as being on it.
+    Only include items on the tile of the selected item or, if no item is
+    selected, under the keyboard cursor. Items in containers on that tile count
+    as being on it. Items carried by a creature standing there do not.
 
 ``-r``, ``--reachable``
     Only include items reachable by one of your citizens.

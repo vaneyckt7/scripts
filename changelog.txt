@@ -29,7 +29,7 @@ Template for new versions:
 ## New Tools
 
 ## New Features
-- `item`: new ``--here`` option to act only on the items on the tile under the keyboard cursor or of the selected item
+- `item`: new ``--here`` option to act only on the items on the tile of the selected item or under the keyboard cursor
 
 ## Fixes
 
