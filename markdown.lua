@@ -83,6 +83,25 @@ local log = getFileHandle()
 local gps = df.global.gps
 local mi = df.global.game.main_interface
 
+-- Click the first tab label drawn on screen at or below row min_y, and return its row.
+-- DF fills the sheet text only when a tab is clicked, and does not expose where the tabs are.
+local function clickLabel(label, min_y)
+    local w, h = dfhack.screen.getWindowSize()
+    for y = min_y or 0, h - 1 do
+        local row = {}
+        for x = 0, w - 1 do
+            local pen = dfhack.screen.readTile(x, y)
+            row[#row + 1] = string.char(pen and pen.ch or 32)
+        end
+        local x = table.concat(row):find('%f[%w]' .. label .. '%f[%W]')
+        if x then
+            gps.mouse_x, gps.mouse_y = x, y -- one tile into the label
+            gui.simulateInput(dfhack.gui.getDFViewscreen(), '_MOUSE_L')
+            return y
+        end
+    end
+end
+
 if item then
     -- Item processing
     local itemRawName = dfhack.items.getDescription(item, 0, true)
@@ -90,53 +109,51 @@ if item then
     log:write('### ' ..
         dfhack.df2utf(itemRawName) .. '\n\n#### Description: \n' .. reformat(dfhack.df2utf(itemRawDescription)) .. '\n')
     print('Exporting description of the ' .. itemRawName)
+    closeFileHandle(log)
 elseif unit then
     -- Unit processing
-    -- Simulate UI interactions to load data into memory (click through tabs). Note: Constant might change with DF updates/patches
-    local is_adv = df.global.gamemode == df.game_mode.ADVENTURE
-    local screen = dfhack.gui.getDFViewscreen()
-    local windowSize = dfhack.screen.getWindowSize()
-
-    -- Click "Personality"
-    local personalityWidthConstant = is_adv and 68 or 48
-    local personalityHeightConstant = is_adv and 13 or 11
-
-    gps.mouse_x = windowSize - personalityWidthConstant
-    gps.mouse_y = personalityHeightConstant
-
-    gui.simulateInput(screen, '_MOUSE_L')
-
-    -- Click "Health"
-    local healthWidthConstant = 74
-    local healthHeightConstant = is_adv and 15 or 13
-
-    gps.mouse_x = windowSize - healthWidthConstant
-    gps.mouse_y = healthHeightConstant
-
-    gui.simulateInput(screen, '_MOUSE_L')
-
-    -- Click "Health/Description"
-    local healthDescriptionWidthConstant = is_adv and 74 or 51
-    local healthDescriptionHeightConstant = is_adv and 17 or 15
-
-    gps.mouse_x = windowSize - healthDescriptionWidthConstant
-    gps.mouse_y = healthDescriptionHeightConstant
-
-    gui.simulateInput(screen, '_MOUSE_L')
-
-    local unit_description_raw = #mi.view_sheets.unit_health_raw_str > 0 and mi.view_sheets.unit_health_raw_str[0].value or ''
-    local unit_personality_raw = mi.view_sheets.personality_raw_str
-
-    log:write('### ' ..
-        dfhack.df2utf(getNameRaceAgeProf(unit)) ..
-        '\n\n#### Description: \n' .. reformat(dfhack.df2utf(unit_description_raw)) .. '\n')
-    if #unit_personality_raw > 0 then
-        log:write('\n#### Personality: \n')
-        for _, unit_personality in ipairs(unit_personality_raw) do
-            log:write(reformat(dfhack.df2utf(unit_personality.value)) .. '\n')
+    local vs = mi.view_sheets
+    -- Reads the tab labels off DF's own screen, drawn without DFHack windows such as gui/launcher on it.
+    -- This runs in a screen's render, the one place where drawing DF's screen is safe.
+    local TabReader = defclass(nil, gui.Screen)
+    function TabReader:onRender()
+        local function drawDF() dfhack.gui.getDFViewscreen(true):render(dfhack.getTickCount()) end
+        drawDF()
+        local health_y = vs.open and vs.active_sheet == df.view_sheet_type.UNIT and vs.active_id == unit.id and
+            clickLabel('Health')
+        if health_y and vs.unit_health_active_tab == 4 then
+            drawDF()
+            clickLabel('Status', health_y + 1) -- a click on the subtab already shown does not reload its text
         end
+        local desc = false
+        if health_y then
+            drawDF() -- the Description subtab is drawn only after the Health tab has been shown
+            desc = clickLabel('Description', health_y + 1) and vs.unit_health_active_tab == 4
+        end
+        -- a popup such as the DFHack logo menu may cover the tabs for a frame
+        self.tries = (self.tries or 0) + 1
+        local personality = desc and clickLabel('Personality')
+        self:renderParent()
+        if not desc and self.tries < 10 then return end
+        self:dismiss()
+        local unit_description_raw = desc and #vs.unit_health_raw_str > 0 and vs.unit_health_raw_str[0].value or ''
+        local unit_personality_raw = personality and vs.personality_raw_str or {}
+        if unit_description_raw == '' then
+            dfhack.printerr('Could not load the description; keep the unit sheet open while the script runs.')
+        end
+
+        log:write('### ' ..
+            dfhack.df2utf(getNameRaceAgeProf(unit)) ..
+            '\n\n#### Description: \n' .. reformat(dfhack.df2utf(unit_description_raw)) .. '\n')
+        if #unit_personality_raw > 0 then
+            log:write('\n#### Personality: \n')
+            for _, unit_personality in ipairs(unit_personality_raw) do
+                log:write(reformat(dfhack.df2utf(unit_personality.value)) .. '\n')
+            end
+        end
+        closeFileHandle(log)
     end
     print('Exporting Health/Description & Personality/Traits data for: \n' .. dfhack.df2console(getNameRaceAgeProf(unit)))
+    -- a frame later, so gui/launcher does not take this screen for one the user is meant to use and close
+    dfhack.timeout(1, 'frames', function() TabReader{}:show() end)
 end
-
-closeFileHandle(log)

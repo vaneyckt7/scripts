@@ -31,6 +31,7 @@ Template for new versions:
 ## New Features
 
 ## Fixes
+- `markdown`: find the unit sheet tabs on screen instead of clicking fixed spots, so the description and personality are exported at other window sizes, in the arena, for units with fewer health tabs, and when run from `gui/launcher`
 
 ## Misc Improvements
 
