@@ -78,10 +78,18 @@ Please select a valid target and try running the script again.]])
     return
 end
 
-local log = getFileHandle()
-
 local gps = df.global.gps
 local mi = df.global.game.main_interface
+local vs = mi.view_sheets
+local function sheetOpen()
+    return vs.open and vs.active_sheet == df.view_sheet_type.UNIT and vs.active_id == unit.id
+end
+-- DF fills the unit's text only on its open sheet
+if not item and not sheetOpen() then
+    qerror('The unit sheet is not open for this unit. Open it and run the script again.')
+end
+
+local log = getFileHandle()
 
 -- Click the first tab label drawn on screen at or below row min_y, and return its row.
 -- DF fills the sheet text only when a tab is clicked, and does not expose where the tabs are.
@@ -112,10 +120,6 @@ if item then
     closeFileHandle(log)
 elseif unit then
     -- Unit processing
-    local vs = mi.view_sheets
-    local function sheetOpen()
-        return vs.open and vs.active_sheet == df.view_sheet_type.UNIT and vs.active_id == unit.id
-    end
     local function writeUnit(unit_description_raw, unit_personality_raw)
         log:write('### ' ..
             dfhack.df2utf(getNameRaceAgeProf(unit)) ..
@@ -130,11 +134,6 @@ elseif unit then
     end
     print('Exporting Health/Description & Personality/Traits data for: \n' ..
         dfhack.df2console(getNameRaceAgeProf(unit)) .. '\nto "Dwarf Fortress/' .. filename .. '"')
-    if not sheetOpen() then
-        dfhack.printerr('The unit sheet is not open for this unit, so only its name is exported.')
-        writeUnit('', {})
-        return
-    end
     -- Reads the tab labels off DF's own screen, drawn without DFHack windows such as gui/launcher on it.
     -- This runs in a screen's render, the one place where drawing DF's screen is safe.
     local TabReader = defclass(nil, gui.Screen)
