@@ -27,6 +27,7 @@ Template for new versions:
 # Future
 
 ## New Tools
+- `toggle-engravings`: show or hide the images of all engravings in the classic ASCII tileset, since DF no longer has the toggle engravings designation
 
 ## New Features
 
