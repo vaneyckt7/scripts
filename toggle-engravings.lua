@@ -12,7 +12,12 @@ if not dfhack.isMapLoaded() then
     qerror('This script requires a map to be loaded.')
 end
 
-local engravings = df.global.world.event.engravings
+-- like quickfort's v designation, leave engravings on unrevealed tiles alone
+local engravings = {}
+for _, engraving in ipairs(df.global.world.event.engravings) do
+    local flags = dfhack.maps.getTileFlags(engraving.pos)
+    if flags and not flags.hidden then table.insert(engravings, engraving) end
+end
 if not mode then
     mode = 'show'
     for _, engraving in ipairs(engravings) do
@@ -30,4 +35,4 @@ for _, engraving in ipairs(engravings) do
         changed = changed + 1
     end
 end
-print(('%s %d engraving(s); %d on the map in total.'):format(hide and 'Hid' or 'Showed', changed, #engravings))
+print(('%s %d engraving(s); %d revealed on the map in total.'):format(hide and 'Hid' or 'Showed', changed, #engravings))

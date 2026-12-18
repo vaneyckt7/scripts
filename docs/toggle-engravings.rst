@@ -7,7 +7,7 @@ toggle-engravings
 
 DF no longer has the designation that toggles whether an engraving's image is
 drawn on the map. This tool shows or hides the images of all engravings at once.
-Hidden engravings are drawn as plain smoothed walls and floors. New engravings
+Engravings on tiles you haven't revealed yet are left alone. Hidden engravings are drawn as plain smoothed walls and floors. New engravings
 are shown, so run the tool again to hide them too. The setting is saved with the
 game.
 
