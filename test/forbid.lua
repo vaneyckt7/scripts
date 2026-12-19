@@ -42,31 +42,56 @@ function test.help_forbids_nothing()
     expect.eq(0, #restore(before))
 end
 
-function test.all_skips_buildings_and_constructions()
+function test.extra_words_are_an_error()
     local before = forbidden_ids()
+    expect.error_match('Unknown argument: rock', curry(dfhack.run_script, 'forbid', 'all', 'rock'))
+    expect.eq(0, #restore(before), 'forbid all rock changed items')
+end
+
+-- ids of the items built into a building, as opposed to items kept in one, such as a cage in a cage trap
+local function building_part_ids()
+    local ids = {}
+    for _, bld in ipairs(df.global.world.buildings.all) do
+        if df.building_actual:is_instance(bld) then
+            for _, ci in ipairs(bld.contained_items) do
+                if ci.use_mode == df.building_item_role_type.PERM then ids[ci.item.id] = true end
+            end
+        end
+    end
+    return ids
+end
+
+function test.all_skips_buildings_and_constructions()
+    local before, parts = forbidden_ids(), building_part_ids()
     dfhack.run_command_silent('forbid', 'all')
-    local loose, owned, fixed = 0, 0, 0
+    local loose, owned, artifacts, kept, fixed = 0, 0, 0, 0, 0
     for _, item in ipairs(restore(before)) do
-        if item.flags.construction or item.flags.in_building then fixed = fixed + 1
+        if item.flags.construction or parts[item.id] then fixed = fixed + 1
+        elseif item.flags.in_building then kept = kept + 1
+        elseif item.flags.artifact then artifacts = artifacts + 1
         elseif item.flags.owned then owned = owned + 1
         else loose = loose + 1 end
     end
     expect.lt(0, loose, 'forbid all forbade no loose item')
     expect.lt(0, owned, 'forbid all forbade no owned item')
+    expect.lt(0, artifacts, 'forbid all forbade no artifact')
+    expect.lt(0, kept, 'forbid all forbade no item kept in a building')
     expect.eq(0, fixed)
 end
 
 function test.unreachable_forbids_only_unreachable_items()
     local itemlib = reqscript('item')
-    local before = forbidden_ids()
+    local before, parts = forbidden_ids(), building_part_ids()
     dfhack.run_command_silent('forbid', 'unreachable')
     local cgroups = itemlib.citizenWalkabilityGroups()
-    local reachable, unreachable = 0, 0
+    local reachable, unreachable, kept = 0, 0, 0
     for _, item in ipairs(restore(before)) do
         if itemlib.fastReachable(item, cgroups) then reachable = reachable + 1 else unreachable = unreachable + 1 end
+        if parts[item.id] or item.flags.artifact then kept = kept + 1 end
     end
     expect.lt(0, unreachable, 'forbid unreachable forbade nothing')
     expect.eq(0, reachable)
+    expect.eq(0, kept, 'forbid unreachable forbade a building part or an artifact')
 end
 
 function test.list_counts_building_parts()

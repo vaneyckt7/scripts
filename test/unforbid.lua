@@ -79,3 +79,10 @@ end
 function test.unknown_command()
     expect.error_match('Unknown command: foo', curry(dfhack.run_script, 'unforbid', 'foo'))
 end
+
+function test.extra_words_are_an_error()
+    with_forbidden_item(reach(true), function(item)
+        expect.error_match('Unknown argument: rock', curry(dfhack.run_script, 'unforbid', 'all', 'rock'))
+        expect.true_(item.flags.forbid, 'unforbid all rock unforbade an item')
+    end)
+end

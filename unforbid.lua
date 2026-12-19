@@ -18,6 +18,9 @@ end
 if positionals[1] ~= 'all' then
     qerror(('Unknown command: %s'):format(positionals[1]))
 end
+if positionals[2] then
+    qerror(('Unknown argument: %s'):format(positionals[2]))
+end
 
 local conditions = {}
 if not include_unreachable then item.condition_reachable(conditions) end
