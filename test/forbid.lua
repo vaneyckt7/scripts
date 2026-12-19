@@ -84,14 +84,34 @@ function test.unreachable_forbids_only_unreachable_items()
     local before, parts = forbidden_ids(), building_part_ids()
     dfhack.run_command_silent('forbid', 'unreachable')
     local cgroups = itemlib.citizenWalkabilityGroups()
-    local reachable, unreachable, kept = 0, 0, 0
+    local reachable, unreachable, fixed = 0, 0, 0
     for _, item in ipairs(restore(before)) do
         if itemlib.fastReachable(item, cgroups) then reachable = reachable + 1 else unreachable = unreachable + 1 end
-        if parts[item.id] or item.flags.artifact then kept = kept + 1 end
+        if parts[item.id] then fixed = fixed + 1 end
     end
     expect.lt(0, unreachable, 'forbid unreachable forbade nothing')
     expect.eq(0, reachable)
-    expect.eq(0, kept, 'forbid unreachable forbade a building part or an artifact')
+    expect.eq(0, fixed, 'forbid unreachable forbade a building part')
+end
+
+-- the CI save has no unreachable owned item or artifact, so this flags two for the length of the test
+function test.unreachable_forbids_owned_items_but_not_artifacts()
+    local before = forbidden_ids()
+    dfhack.run_command_silent('forbid', 'unreachable')
+    local changed = restore(before)
+    expect.lt(1, #changed, 'needs two items that forbid unreachable forbids')
+    local owned, artifact = changed[1], changed[2]
+    if not artifact then return end
+    local was_owned, was_artifact = owned.flags.owned, artifact.flags.artifact
+    dfhack.with_finalize(function()
+        owned.flags.owned, artifact.flags.artifact = was_owned, was_artifact
+        restore(before)
+    end, function()
+        owned.flags.owned, artifact.flags.artifact = true, true
+        dfhack.run_command_silent('forbid', 'unreachable')
+        expect.true_(owned.flags.forbid, 'forbid unreachable skipped an owned item')
+        expect.false_(artifact.flags.forbid, 'forbid unreachable forbade an artifact')
+    end)
 end
 
 function test.list_counts_building_parts()
