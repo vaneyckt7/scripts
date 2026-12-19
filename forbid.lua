@@ -1,103 +1,29 @@
 -- Forbid and list forbidden items on the map.
 
 local argparse = require('argparse')
+local item = reqscript('item')
 
-local function getForbiddenItems()
-    local items = {}
-
-    for _, item in pairs(df.global.world.items.other.IN_PLAY) do
-        if item.flags.forbid then
-            local item_type = df.item_type[item:getType()]
-
-            items[item_type] = (items[item_type] or 0) + 1
-        end
-    end
-
-    return items
-end
-
-local options, args = {
-    help = false,
-}, { ... }
-
-local positionals = argparse.processArgsGetopt(args, {
-    { 'h', 'help', handler = function() options.help = true end }
+local help = false
+local positionals = argparse.processArgsGetopt({...}, {
+    {'h', 'help', handler=function() help = true end},
 })
+local command = positionals[1] or 'list'
 
-if positionals[1] == "help" or options.help then
+if help or command == 'help' then
     print(dfhack.script_help())
     return
 end
 
-local command = positionals[1] or "list"
-if command ~= "list" and command ~= "all" and command ~= "unreachable" then
-    qerror(("Unknown command: %s"):format(command))
-end
-
-if command == "list" then
-    local forbidden_items = getForbiddenItems()
-    local sorted_items = {}
-    local item_sum = 0
-
-    for item_type, count in pairs(forbidden_items) do
-        table.insert(sorted_items, { type = item_type, count = count })
-        item_sum = item_sum + count
-    end
-
-    table.sort(sorted_items, function(a, b)
-        return a.count > b.count
-    end)
-
-    if #sorted_items == 0 then
-        print("No forbidden items found on the map.")
-    else
-        print("Forbidden items on the map by type:\n")
-        print(("%-14s %5s\n"):format("TYPE", "COUNT"))
-        print(("%-14s %5s"):format("TOTAL", item_sum))
-
-        for _, item in pairs(sorted_items) do
-            print(("%-14s %5s"):format(item.type, item.count))
-        end
-    end
-end
-
-if command == "all" then
-    print("Forbidding all items on the map...")
-
-    local count = 0
-    for _, item in pairs(df.global.world.items.other.IN_PLAY) do
-        item.flags.forbid = true
-        count = count + 1
-    end
-
-    print(("Forbade %s items, you can unforbid them by running `unforbid all`"):format(count))
-end
-
-if command == "unreachable" then
-    print("Forbidding all unreachable items on the map...")
-
-    local citizens = dfhack.units.getCitizens(true)
-    local count = 0
-
-    for _, item in pairs(df.global.world.items.other.IN_PLAY) do
-        if item.flags.construction or item.flags.in_building or item.flags.artifact then
-            goto skipitem
-        end
-
-        local reachable = false
-        for _, unit in pairs(citizens) do
-            if dfhack.maps.canWalkBetween(xyz2pos(dfhack.items.getPosition(item)), unit.pos) then
-                reachable = true
-            end
-        end
-
-        if not reachable then
-            item.flags.forbid = true
-            count = count + 1
-        end
-
-        :: skipitem ::
-    end
-
-    print(("Forbade %s items, you can unforbid them by running `unforbid all`"):format(count))
+local conditions = {}
+if command == 'list' then
+    item.condition_forbid(conditions)
+    item.executeWithPrinting('count', conditions, {artifact=true, owned=true, in_building=true, bytype=true})
+elseif command == 'all' then
+    -- leaves building parts alone: dwarves will not take apart a building whose part is forbidden
+    item.executeWithPrinting('forbid', conditions, {artifact=true, owned=true})
+elseif command == 'unreachable' then
+    item.condition_reachable(conditions, {negate=true})
+    item.executeWithPrinting('forbid', conditions, {owned=true})
+else
+    qerror(('Unknown command: %s'):format(command))
 end

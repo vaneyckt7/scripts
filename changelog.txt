@@ -35,6 +35,9 @@ Template for new versions:
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
 
 ## Misc Improvements
+- `forbid`, `unforbid`: now find items with `item`, so they skip items that are part of a construction, items carried by hostiles or traders, items on fire, and items on unrevealed tiles; ``forbid all`` no longer forbids building parts, which stopped dwarves from taking those buildings apart; ``forbid unreachable`` is much faster
+- `unforbid`: prints a count instead of a line per item, and unknown commands report an error
+- `item`: API option ``in_building`` to also match items that are part of a building
 
 ## Removed
 

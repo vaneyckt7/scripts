@@ -162,7 +162,9 @@ defined in :source-scripts:`item.lua`, available from the return value of
 Performs ``action`` (``forbid``, ``melt``, etc.) on all items satisfying
 ``conditions`` (a table containing functions from item to boolean). ``options``
 is a table containing the boolean flags ``artifact``, ``dryrun``, ``bytype``,
-and ``owned`` which correspond to the (filter) options described above.
+and ``owned`` which correspond to the (filter) options described above, and
+``in_building``, which also matches items that are part of a building or kept in
+one (such as bodies in coffins).
 
 The function ``execute`` performs no output, but returns three values:
 

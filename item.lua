@@ -235,7 +235,7 @@ end
 
 --- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"
 --- @param conditions conditions
---- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, nowebs : boolean, verbose : boolean }
+--- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, in_building : boolean, nowebs : boolean, verbose : boolean }
 --- @param return_items boolean|nil
 --- @return number, item[], table<number,number>
 function execute(action, conditions, options, return_items)
@@ -245,11 +245,11 @@ function execute(action, conditions, options, return_items)
     local descriptions = {}
 
     for _, item in pairs(df.global.world.items.other.IN_PLAY) do
-        -- never act on items used for constructions/building materials and carried by hostiles
-        -- also skip artifacts, unless explicitly told to include them
+        -- never act on items used for constructions and carried by hostiles
+        -- also skip artifacts and items in buildings, unless explicitly told to include them
         if item.flags.construction or
             item.flags.garbage_collect or
-            item.flags.in_building or
+            (item.flags.in_building and not options.in_building) or
             item.flags.hostile or
             (item.flags.artifact and not options.artifact) or
             item.flags.on_fire or

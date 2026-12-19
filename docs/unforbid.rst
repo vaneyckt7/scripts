@@ -9,6 +9,11 @@ This tool quickly and easily unforbids all items. This is especially useful
 after a siege to allow cleaning up the mess (or dumping of caged prisoner's
 equipment with `stripcaged`).
 
+It acts on the same items as `item`, plus items that are part of a building: it
+skips items that are part of a construction, items carried by hostiles or
+traders, items on fire, and items on tiles you have not revealed. Use
+``item unforbid`` to choose items by type, material, quality, burrow and more.
+
 Usage
 -----
 
