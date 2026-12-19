@@ -336,7 +336,7 @@ end
 
 --- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"
 --- @param conditions conditions
---- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, verbose : boolean }
+--- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, in_building : boolean, verbose : boolean }
 function executeWithPrinting (action, conditions, options)
     local count, _ , types = execute(action, conditions, options)
     if options.verbose and count > 0 then

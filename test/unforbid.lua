@@ -60,6 +60,13 @@ function test.building_parts_are_unforbidden()
     end)
 end
 
+function test.artifacts_are_unforbidden()
+    with_forbidden_item(reach(true, function(item) return item.flags.artifact end), function(item)
+        dfhack.run_command_silent('unforbid', 'all')
+        expect.false_(item.flags.forbid)
+    end)
+end
+
 function test.quiet_prints_nothing()
     with_forbidden_item(reach(true), function(item)
         local output, status = dfhack.run_command_silent('unforbid', 'all', '-q')
