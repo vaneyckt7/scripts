@@ -40,7 +40,8 @@ Template for new versions:
 - `forbid`, `unforbid`: now find items with `item`, so they skip items that are part of a construction, items that belong to hostiles or traders, items on fire, and items on unrevealed tiles; ``forbid unreachable`` and ``unforbid all`` are much faster
 - `unforbid`: prints a count instead of a line per item, and unknown commands report an error
 - `forbid`: prints counts in the same form as `item`, so ``forbid list`` no longer has a total row and ``forbid all`` no longer suggests ``unforbid all``
-- `item`: API option ``in_building`` to also match items that are part of a building
+- `forbid`: ``forbid unreachable`` now also forbids items kept in buildings, such as a body in a coffin in a sealed tomb; it still skips the buildings' parts
+- `item`: API option ``in_building`` to also match items in buildings, both their parts and items kept in them
 
 ## Removed
 

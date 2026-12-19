@@ -13,6 +13,9 @@ if help or command == 'help' then
     print(dfhack.script_help())
     return
 end
+if not ({list=true, all=true, unreachable=true})[command] then
+    qerror(('Unknown command: %s'):format(command))
+end
 if positionals[2] then
     qerror(('Unknown argument: %s'):format(positionals[2]))
 end
@@ -38,6 +41,4 @@ elseif command == 'unreachable' then
     item.condition_reachable(conditions, {negate=true})
     table.insert(conditions, not_building_part)
     item.executeWithPrinting('forbid', conditions, {owned=true, in_building=true})
-else
-    qerror(('Unknown command: %s'):format(command))
 end

@@ -20,6 +20,7 @@ end
 
 function test.unknown_command()
     expect.error_match('Unknown command: foo', curry(dfhack.run_script, 'forbid', 'foo'))
+    expect.error_match('Unknown command: foo', curry(dfhack.run_script, 'forbid', 'foo', 'rock'))
 end
 
 -- puts back the forbid flags from forbidden_ids() and returns the items that had changed
