@@ -304,6 +304,19 @@ function get_slider_widgets(self, suffix)
     }
 end
 
+-- merchants carry their goods until they have unloaded them at the depot
+function is_ready_to_trade(caravan)
+    if caravan.trade_state ~= df.caravan_state.T_trade_state.AtDepot then return false end
+    for _, unit in ipairs(df.global.world.units.active) do
+        if unit.civ_id == caravan.entity and dfhack.units.isMerchant(unit) then
+            for _, inv_item in ipairs(unit.inventory) do
+                if inv_item.item.flags.trader then return false end
+            end
+        end
+    end
+    return true
+end
+
 function is_tree_lover_caravan(caravan)
     local caravan_he = df.historical_entity.find(caravan.entity);
     if not caravan_he then return false end
