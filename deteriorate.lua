@@ -285,6 +285,18 @@ if dfhack_flags.module then
     return
 end
 
+local help = false
+
+local positionals = argparse.processArgsGetopt({...}, {
+    {'h', 'help', handler=function() help = true end},
+})
+
+local command = table.remove(positionals, 1)
+if command == 'help' or help then
+    print(dfhack.script_help())
+    return
+end
+
 if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
     qerror('needs a loaded fortress map to work')
 end
@@ -329,18 +341,6 @@ local function status()
         end
         print(('%18s: %s'):format(category, status_str))
     end
-end
-
-local help = false
-
-local positionals = argparse.processArgsGetopt({...}, {
-    {'h', 'help', handler=function() help = true end},
-})
-
-local command = table.remove(positionals, 1)
-if command == 'help' or help then
-    print(dfhack.script_help())
-    return
 end
 
 if not command or command == 'status' then

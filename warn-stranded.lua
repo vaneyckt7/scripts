@@ -447,8 +447,8 @@ if dfhack_flags.module then
     return
 end
 
-if not dfhack.isMapLoaded() then
-    qerror('warn-stranded requires a map to be loaded')
+if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
+    qerror('needs a loaded fortress map to work')
 end
 
 -- =========================================================================
