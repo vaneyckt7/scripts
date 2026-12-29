@@ -350,6 +350,10 @@ if dfhack_flags.module then
     return
 end
 
+if not dfhack.world.isFortressMode() or not dfhack.isMapLoaded() then
+    qerror('makeown needs a loaded fortress map to work')
+end
+
 unit = dfhack.gui.getSelectedUnit(true)
 if not unit then
     qerror('No unit selected!')
