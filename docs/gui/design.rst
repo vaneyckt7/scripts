@@ -47,6 +47,7 @@ Shapes
 - Diagonal
     - Direction can be reversed using 'R'.
     - Spacing can be increased/decreased using 'T'/'t'.
+    - Line thickness can be increased/decreased using 'N'/'n', up to the spacing.
     - They can be inverted using 'i'.
 - Line
     - Line thickness can be increased/decreased using 'T'/'t'.
