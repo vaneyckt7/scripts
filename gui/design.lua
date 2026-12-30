@@ -990,10 +990,6 @@ function Design:shape_needs_update()
         local mouse_moved = not self.last_mouse_point and mouse_pos or
             (self.last_mouse_point ~= mouse_pos)
 
-        if self.placing_mark.active and mouse_moved then
-            return true
-        end
-
         if self.placing_extra.active and mouse_moved then
             return true
         end
@@ -1075,11 +1071,9 @@ function Design:get_view_bounds()
     local marks_plus_next = copyall(self.marks)
     local mouse_pos = getMousePoint()
     if mouse_pos then
-        if not self.placing_mark.active then
-            -- only get the z coord from the mouse position
-            mouse_pos.x = self.marks[1].x
-            mouse_pos.y = self.marks[1].y
-        end
+        -- only get the z coord from the mouse position; a mark that is being placed is already in self.marks
+        mouse_pos.x = self.marks[1].x
+        mouse_pos.y = self.marks[1].y
         table.insert(marks_plus_next, mouse_pos)
     end
 
@@ -1095,6 +1089,43 @@ function Design:get_view_bounds()
     return { x1 = min_x, y1 = min_y, z1 = min_z, x2 = max_x, y2 = max_y, z2 = max_z }
 end
 
+-- Returns the corner nearest to pos that gives a box from anchor with the proportions width:height. The box covers pos,
+-- unless it has to be smaller to stay on the map.
+function get_proportional_corner(anchor, pos, width, height)
+    local map_width, map_height = dfhack.maps.getTileSize()
+    local dir_x, dir_y = pos.x < anchor.x and -1 or 1, pos.y < anchor.y and -1 or 1
+    local max_width = dir_x < 0 and anchor.x + 1 or map_width - anchor.x
+    local max_height = dir_y < 0 and anchor.y + 1 or map_height - anchor.y
+    local scale = math.max((math.abs(pos.x - anchor.x) + 1) / width, (math.abs(pos.y - anchor.y) + 1) / height)
+    scale = math.min(scale, max_width / width, max_height / height)
+
+    -- round to whole tiles, at least 1
+    local new_width = math.max(1, math.floor(width * scale + 0.5))
+    local new_height = math.max(1, math.floor(height * scale + 0.5))
+    return Point{x=anchor.x + dir_x * (new_width - 1), y=anchor.y + dir_y * (new_height - 1), z=pos.z}
+end
+
+-- Returns the corner opposite to the one that is being placed, or nil if there is none
+function Design:get_anchor()
+    return self.placing_mark.active and self.marks[3 - self.placing_mark.index] or nil
+end
+
+-- Returns where the mark that is being placed goes when the mouse is at pos: while a corner of a basic shape is being
+-- placed, Shift makes the sides equal and Ctrl keeps the proportions
+function Design:get_mark_pos(pos)
+    local anchor = self:get_anchor()
+    if not anchor or not self.subviews.shape:getOptionValue().basic_shape then
+        return pos
+    end
+    local modifiers = dfhack.internal.getModifiers()
+    if modifiers.shift then
+        return get_proportional_corner(anchor, pos, 1, 1)
+    elseif modifiers.ctrl and self.proportions then
+        return get_proportional_corner(anchor, pos, self.proportions.width, self.proportions.height)
+    end
+    return pos
+end
+
 -- TODO Function is too long
 function Design:onRenderFrame(dc, rect)
     self.subviews.mark_text:updateLayout()
@@ -1104,7 +1135,19 @@ function Design:onRenderFrame(dc, rect)
     local shape = self.subviews.shape:getOptionValue()
 
     if self.placing_mark.active and self.placing_mark.index and mouse_pos then
-        self.marks[self.placing_mark.index] = mouse_pos
+        local mark_pos = self:get_mark_pos(mouse_pos)
+        -- pressing or releasing a modifier key moves the mark even if the mouse stays where it is
+        if self.marks[self.placing_mark.index] ~= mark_pos then
+            self.needs_update = true
+        end
+        self.marks[self.placing_mark.index] = mark_pos
+    end
+
+    -- Ctrl keeps the proportions that the shape had when the key was pressed or when the corner was clicked. A new shape
+    -- has no proportions yet.
+    if not self:get_anchor() or not dfhack.internal.getModifiers().ctrl then
+        local mark1, mark2 = self.marks[1], self.marks[2]
+        self.proportions = mark2 and {width=math.abs(mark2.x - mark1.x) + 1, height=math.abs(mark2.y - mark1.y) + 1}
     end
 
     -- Set the pos of the currently moving extra point
@@ -1296,6 +1339,7 @@ function Design:onInput(keys)
         pos = getMousePoint()
         if not pos then return true end
         guidm.setCursorPos(dfhack.gui.getMousePos())
+        pos = self:get_mark_pos(pos)
     elseif keys.SELECT then
         pos = Point(guidm.getCursorPos())
     end

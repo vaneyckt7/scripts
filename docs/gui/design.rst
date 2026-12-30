@@ -65,6 +65,16 @@ time you start DF.
     - Can be toggled open multi-line sequence or closed polygon using 'y'
     - Line thickness can be increased/decreased using 'T'/'t'.
 
+While you place or drag a corner of a Rectangle, Ellipse, Star, Rows, or Diagonal
+shape:
+
+- Hold :kbd:`Shift` to make the width and height equal, for example to draw a
+  circle or a square. Release it before you right click to undo a corner:
+  :kbd:`Shift` + right click closes the tool.
+- Hold :kbd:`Ctrl` to keep the proportions that the shape has when you press the
+  key or click the corner. To resize a finished shape, hold :kbd:`Ctrl` and then
+  click one of its corners.
+
 Overlay
 -------
 

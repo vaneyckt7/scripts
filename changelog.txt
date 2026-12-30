@@ -119,6 +119,7 @@ Template for new versions:
 - `gui/liquids`, `modtools/spawn-liquid`: water placed on a dry floor, ramp, or stair now leaves mud, as flowing water does, so stone floors can be farmed
 - `gui/civ-alert`: while a civilian alert is active, show how many civilians are not in the burrow yet; click on the count to zoom to each of them in turn
 - `devel/nuke-items`: only go through the items that are in play, not every item the game still keeps in memory
+- `gui/design`: hold Shift while placing a corner to make the width and height equal (e.g. for circles), or Ctrl to keep the shape's proportions
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)
