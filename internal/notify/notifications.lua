@@ -697,6 +697,46 @@ NOTIFICATIONS_BY_IDX = {
         on_click=function() dfhack.run_script('gui/petitions') end,
     },
     {
+        name='interrogations_done',
+        desc='Notifies when an interrogation is done and you have not yet seen its report.',
+        default=true,
+        dwarf_fn=function()
+            local count, title = 0, nil
+            for _, report in ipairs(df.global.world.status.interrogation_reports) do
+                if not report.flags.viewed then
+                    count = count + 1
+                    title = report.title
+                end
+            end
+            if count > 0 then
+                -- the title has the name of the interrogated unit
+                return count == 1 and title or ('%d unread interrogation reports'):format(count)
+            end
+        end,
+        on_click=function()
+            gui.simulateInput(dfhack.gui.getDFViewscreen(), 'D_JUSTICE')
+            -- DF's help box would cover the report, and Escape closes both
+            df.global.game.main_interface.help.open = false
+            local justice = df.global.game.main_interface.info.justice
+            local tabs = dfhack.gui.getWidget(justice, 'Tabs')
+            if not tabs then return end
+            tabs.cur_idx = df.justice_interface_mode_type.COUNTERINTELLIGENCE
+            -- newest first, so that a pile of old reports does not hide the one that just came in
+            local reports = df.global.world.status.interrogation_reports
+            for i = #reports-1, 0, -1 do
+                local report = reports[i]
+                if not report.flags.viewed then
+                    justice.viewing_interrogation_report = report
+                    -- 0 makes DF lay out the text again; without it the last opened report stays on screen
+                    justice.interrogation_report_box_width = 0
+                    -- DF saves this flag, but does not set it when you open the report
+                    report.flags.viewed = true
+                    return
+                end
+            end
+        end,
+    },
+    {
         name='moody_status',
         desc='Describes the status of the current moody dwarf: gathering materials, working, or stuck',
         default=true,

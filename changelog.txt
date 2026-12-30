@@ -49,6 +49,7 @@ Template for new versions:
 - `gui/liquids`: new ``Mud`` brush to place mud on floors, ramps, and stairs, or remove it
 - `gui/design`: designate trees for chopping and plants for gathering
 - `gui/gm-unit`: new thoughts editor for removing a unit's thoughts and memories
+- `gui/notify`: new notification for finished interrogations whose report you have not seen yet; each click opens the next unread report, newest first
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
