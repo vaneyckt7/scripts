@@ -29,7 +29,7 @@ Usage
 ::
 
     enable prioritize
-    prioritize [<options>] [defaults|<job_type> ...]
+    prioritize [<options>] [defaults|mining|<job_type> ...]
     prioritize this
 
 Examples
@@ -45,6 +45,9 @@ Examples
     right now.
 ``prioritize ConstructBuilding DestroyBuilding``
     Prioritize all current building construction and destruction jobs.
+``prioritize mining``
+    Prioritize all current digging jobs. ``mining`` is short for ``Dig DigChannel
+    CarveRamp CarveUpwardStaircase CarveDownwardStaircase CarveUpDownStaircase``.
 ``prioritize this``
     Prioritize the job related to the selected entity (a job, dwarf, animal,
     item, building, plant, or work order). This is a good candidate for a
@@ -58,7 +61,9 @@ Options
 -------
 
 ``-a``, ``--add``
-    Prioritize all current and future jobs of the specified job types.
+    Prioritize all current and future jobs of the specified job types. For dig,
+    smooth, and engrave job types, only current jobs are prioritized, since
+    automatically prioritizing future ones would overwhelm the DF job scheduler.
 ``-d``, ``--delete``
     Stop automatically prioritizing new jobs of the specified job types.
 ``-j``, ``--jobs``
