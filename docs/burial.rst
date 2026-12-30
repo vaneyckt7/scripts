@@ -5,8 +5,12 @@ burial
     :summary: Create tomb zones for unzoned coffins.
     :tags: fort productivity buildings
 
-Creates a 1x1 tomb zone for each built coffin that isn't already contained in a
-zone.
+Creates a 1x1 tomb zone for each coffin that isn't already contained in a zone,
+including coffins that are still waiting to be built. Coffins that are marked
+for removal are left alone.
+
+To do this automatically once per day, enable ``burial`` on the "Automation" tab
+of `gui/control-panel`. Create any larger tomb zone before you place its coffins.
 
 Usage
 -----
@@ -43,3 +47,6 @@ Options
 
 ``-p``, ``--pets-only``
     Only automatically bury pets.
+
+``-q``, ``--quiet``
+    Don't print the number of tombs created.
