@@ -30,6 +30,7 @@ Template for new versions:
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
+- `gui/design`: designate trees for chopping and plants for gathering
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -43,6 +44,10 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `quickfort`: chop designations now get the requested priority and marker mode when the blueprint covers only part of a tree
+- `quickfort`: chop designations now ignore branches, like the game does, so trees that stand outside of the blueprint are not felled
+- `quickfort`: removing designations (``x``) now also cancels the jobs that are already waiting on those tiles, and also works on tiles under furniture
+- `quickfort`: designating trees, plants, ramp removal, or items no longer changes the priority or cancels the dig job of tiles that have nothing of that kind
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

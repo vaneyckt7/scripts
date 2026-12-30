@@ -48,6 +48,12 @@ local function is_tree(tileattrs)
     return tileattrs.material == df.tiletype_material.TREE
 end
 
+local function is_trunk(tileattrs)
+    return is_tree(tileattrs) and
+            (is_wall(tileattrs) or
+             tileattrs.shape == df.tiletype_shape.TRUNK_BRANCH)
+end
+
 local function is_fortification(tileattrs)
     return tileattrs.shape == df.tiletype_shape.FORTIFICATION
 end
@@ -108,11 +114,11 @@ local function clear_designation(flags, occupancy)
     occupancy.carve_track_east = 0
     occupancy.carve_track_south = 0
     occupancy.carve_track_west = 0
+    occupancy.dig_marked = false
 end
 
 local values_run = {
     dig_default=df.tile_dig_designation.Default,
-    dig_chop=dfhack.designations.markPlant,
     dig_channel=df.tile_dig_designation.Channel,
     dig_upstair=df.tile_dig_designation.UpStair,
     dig_downstair=df.tile_dig_designation.DownStair,
@@ -141,7 +147,6 @@ local values_run = {
 -- if there is demand, though.
 local values_undo = {
     dig_default=df.tile_dig_designation.No,
-    dig_chop=dfhack.designations.unmarkPlant,
     dig_channel=df.tile_dig_designation.No,
     dig_upstair=df.tile_dig_designation.No,
     dig_downstair=df.tile_dig_designation.No,
@@ -167,6 +172,9 @@ local values_undo = {
 
 local values = values_run
 
+-- returned for tiles that have nothing to designate, but are not an error
+local function noop() end
+
 -- these functions return a function if a designation needs to be made; else nil
 local function do_mine(digctx)
     if digctx.on_map_edge then return nil end
@@ -182,13 +190,18 @@ end
 
 local function do_chop(digctx)
     if digctx.flags.hidden then return nil end
-    if is_tree(digctx.tileattrs) then
-        return function()
-            local plant = dfhack.maps.getPlantAtTile(digctx.pos)
-            if plant then values.dig_chop(plant) end
-        end
+    -- like in the game, branches don't count: they can belong to a tree that stands outside of the blueprint
+    local plant = is_trunk(digctx.tileattrs) and dfhack.maps.getPlantAtTile(digctx.pos)
+    if not plant then return noop end
+    -- quickfort designates a tree on its base tile, so the priority, marker mode, and job belong to that tile.
+    -- the player can designate any trunk tile, so the tile in the blueprint is cleared to avoid a second job for the same tree
+    local blueprint_flags, blueprint_occupancy = digctx.flags, digctx.occupancy
+    digctx.pos = xyz2pos(dfhack.designations.getPlantDesignationTile(plant))
+    digctx.flags, digctx.occupancy = dfhack.maps.getTileFlags(digctx.pos)
+    return function()
+        clear_designation(blueprint_flags, blueprint_occupancy)
+        digctx.flags.dig = values.dig_default
     end
-    return function() end -- noop, but not an error
 end
 
 local function do_channel(digctx)
@@ -272,7 +285,7 @@ local function do_remove_ramps(digctx)
     if is_construction(digctx.tileattrs) or
         not is_removable_shape(digctx.tileattrs)
     then
-        return function() end -- noop, but not an error
+        return noop
     end
     return function() digctx.flags.dig = values.dig_default end
 end
@@ -280,7 +293,7 @@ end
 local function do_gather(digctx)
     if digctx.flags.hidden then return nil end
     if not is_gatherable(digctx.tileattrs) then
-        return function() end
+        return noop
     end
     return function() digctx.flags.dig = values.dig_default end
 end
@@ -353,7 +366,8 @@ local function do_remove_construction(digctx)
 end
 
 local function do_remove_designation(digctx)
-    if not has_designation(digctx.flags, digctx.occupancy) then return nil end
+    -- once a job is waiting, the designation itself is gone from the tile
+    if #digctx.jobs == 0 and not has_designation(digctx.flags, digctx.occupancy) then return nil end
     return function() clear_designation(digctx.flags, digctx.occupancy) end
 end
 
@@ -386,7 +400,7 @@ end
 local function do_item_flag(digctx, flag_name, flag_value, include_buildings)
     if digctx.flags.hidden then return nil end
     local items = get_items_at(digctx.pos, include_buildings)
-    if #items == 0 then return function() end end -- noop, but not an error
+    if #items == 0 then return noop end
     return function()
         for _,item in ipairs(items) do item.flags[flag_name] = flag_value end
     end
@@ -664,7 +678,8 @@ end
 
 local function dig_tile(ctx, digctx, db_entry)
     local action_fn = db_entry.action(digctx)
-    if not action_fn then return nil end
+    -- a tile with nothing to do keeps its current designation, priority, and job
+    if not action_fn or action_fn == noop then return action_fn end
     return function()
         action_fn()
         -- set the block's designated flag so the game does a check to see what
@@ -767,11 +782,19 @@ local function get_track_direction(x, y, width, height)
     return {north=north, east=east, south=south, west=west}
 end
 
+-- gather zones create the same kind of job as a designated plant
+local function is_zone_job(job)
+    return job.job_type == df.job_type.GatherPlants and job.specflag.gather_flags.FROM_ZONE
+end
+
+-- a tile can have several waiting jobs, e.g. for smoothing and for channeling
 local function get_dig_job_map()
     local job_map = {}
     for _, job in utils.listpairs(df.global.world.jobs.list) do
-        if df.job_type.attrs[job.job_type].is_designation then
-            ensure_keys(job_map, job.pos.z, job.pos.y)[job.pos.x] = job
+        if job.job_type == df.job_type.CarveTrack or
+            df.job_type.attrs[job.job_type].is_designation and not is_zone_job(job)
+        then
+            table.insert(ensure_keys(job_map, job.pos.z, job.pos.y, job.pos.x), job)
         end
     end
     return job_map
@@ -836,6 +859,7 @@ local function do_run_impl(zlevel, grid, ctx)
                                                  extent.width, extent.height))
                     local digctx = init_dig_ctx(ctx, extent_pos, direction)
                     if not digctx then goto inner_continue end
+                    digctx.jobs = safe_index(job_map, extent_pos.z, extent_pos.y, extent_pos.x) or {}
                     if db_entry.action == do_smooth or db_entry.action == do_engrave or
                             db_entry.action == do_track then
                         -- can only smooth passable tiles
@@ -845,6 +869,7 @@ local function do_run_impl(zlevel, grid, ctx)
                         end
                     elseif db_entry.action == do_traffic_high or db_entry.action == do_traffic_normal
                         or db_entry.action == do_traffic_low or db_entry.action == do_traffic_restricted
+                        or db_entry.action == do_remove_designation
                     then
                         -- pass
                     else
@@ -867,11 +892,20 @@ local function do_run_impl(zlevel, grid, ctx)
                             stats.dig_protected_engraving.value =
                                     stats.dig_protected_engraving.value + 1
                         else
-                            if not ctx.dry_run then
-                                local existing_dig_job = safe_index(job_map, extent_pos.z, extent_pos.y, extent_pos.x)
-                                if existing_dig_job then
-                                    print(('removing existing job at %d, %d, %d'):format(extent_pos.x, extent_pos.y, extent_pos.z))
-                                    dfhack.job.removeJob(existing_dig_job)
+                            if not ctx.dry_run and action_fn ~= noop then
+                                -- these are different tiles if the blueprint covers a tree above its base
+                                for _, job_pos in ipairs{extent_pos, digctx.pos} do
+                                    local jobs = safe_index(job_map, job_pos.z, job_pos.y, job_pos.x) or {}
+                                    for i = #jobs, 1, -1 do
+                                        -- only removing designations cancels a track: new directions are added to a waiting track
+                                        if db_entry.action == do_remove_designation or
+                                            jobs[i].job_type ~= df.job_type.CarveTrack
+                                        then
+                                            print(('removing existing job at %d, %d, %d'):format(job_pos.x, job_pos.y, job_pos.z))
+                                            -- another tile of the same tree must not remove the deleted job again
+                                            dfhack.job.removeJob(table.remove(jobs, i))
+                                        end
+                                    end
                                 end
                                 action_fn()
                             end
