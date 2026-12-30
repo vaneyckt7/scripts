@@ -2,11 +2,11 @@ gui/liquids
 ===========
 
 .. dfhack-tool::
-    :summary: Interactively paint liquids onto the map.
+    :summary: Interactively paint liquids or mud onto the map.
     :tags: fort armok map
 
-This tool is a gui for spawning water, magma, and river sources on the map,
-allowing you to click and paint liquid onto the map. It can optionally clean
+This tool is a gui for spawning water, magma, river sources, and mud on the map,
+allowing you to click and paint them onto the map. It can optionally clean
 existing liquids on the map from salt or being stagnant.
 
 .. warning::
@@ -20,3 +20,10 @@ Usage
 ::
 
     gui/liquids
+
+Mud
+---
+
+Choose the ``Mud`` brush to make floors, ramps, and stairs muddy, so you can farm on
+stone floors without flooding them. Each tile gets as much mud as flowing water
+leaves. The ``Remove`` mode takes mud away, except under farm plots, which need it.
