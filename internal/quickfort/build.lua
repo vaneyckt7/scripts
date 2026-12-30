@@ -376,6 +376,43 @@ local function do_trackstop_props(db_entry, props)
     end
 end
 
+-- the default ranges are the ones that DF's own placement panel starts with
+local PRESSURE_PLATE_TRIGGERS = {
+    water={flag='water', min_field='water_min', max_field='water_max', default='1-7', limit=7},
+    magma={flag='magma', min_field='magma_min', max_field='magma_max', default='1-7', limit=7},
+    minecarts={flag='track', min_field='track_min', max_field='track_max', default='1-2000', limit=2000},
+    creatures={flag='units', min_field='unit_min', max_field='unit_max', default='5000-200000', limit=200000},
+}
+
+local function do_pressure_plate_props(db_entry, props)
+    local plate_info = ensure_key(db_entry.props, 'plate_info')
+    local flags = ensure_key(plate_info, 'flags')
+    local num_triggers = 0
+    for name, trigger in pairs(PRESSURE_PLATE_TRIGGERS) do
+        local range = props[name] == 'true' and trigger.default or props[name] or ''
+        local min, max = range:match('^(%d+)%-(%d+)$')
+        min, max = tonumber(min), tonumber(max)
+        if min and min <= max and max <= trigger.limit then
+            flags[trigger.flag] = true
+            plate_info[trigger.min_field], plate_info[trigger.max_field] = min, max
+            num_triggers = num_triggers + 1
+            props[name] = nil
+        end
+    end
+    -- DF ignores this flag on plates that creatures do not trigger
+    if flags.units and props.citizens == 'true' then
+        flags.citizens = true
+        props.citizens = nil
+    end
+    if props.single_use == 'true' then
+        flags.resets = false
+        props.single_use = nil
+    end
+    -- DF uses one mechanism per kind of trigger
+    db_entry.filters = dfhack.buildings.getFiltersByType({}, db_entry.type, db_entry.subtype)
+    db_entry.filters[1].quantity = math.max(1, num_triggers)
+end
+
 local hauling = df.global.plotinfo.hauling
 
 -- adds a new stop to the named route, or creates a new stop in a new route
@@ -1259,7 +1296,7 @@ local function create_building(b, cache, dry_run)
     local bld, err = dfhack.buildings.constructBuilding{
         type=db_entry.type, subtype=db_entry.subtype, custom=db_entry.custom,
         pos=b.pos, width=b.width, height=b.height, direction=db_entry.direction,
-        fields=fields}
+        fields=fields, filters=db_entry.filters}
     if not bld then
         -- this is an error instead of just a message since our validity checking
         -- is supposed to prevent this from ever happening
@@ -1420,4 +1457,11 @@ function do_undo(zlevel, grid, ctx)
             end
         end
     end
+end
+
+if dfhack.internal.IN_TEST then
+    unit_test_hooks = {
+        building_db=building_db,
+        do_pressure_plate_props=do_pressure_plate_props,
+    }
 end
