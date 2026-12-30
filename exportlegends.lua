@@ -809,6 +809,8 @@ local function export_more_legends_xml()
                     or k == "region_pos" or k == "layer" or k == "feature_layer" or k == "subregion"
                     or k == "anon_1" or k == "anon_2" or k == "flags2" or k == "unk1" then
                     -- do notting for these keys
+                elseif k == "histfig" and df.history_event_masterpiece_lostst:is_instance(event) then
+                    -- skip: DF rarely sets this field, so it usually names an unrelated or nonexistent figure (Mantis 9727)
                 elseif df.history_event_add_hf_entity_linkst:is_instance(event) and k == "link_type" then
                     file:write("\t\t<"..k..">"..df_enums.histfig_entity_link_type[v]:lower().."</"..k..">\n")
                 elseif df.history_event_add_hf_entity_linkst:is_instance(event) and k == "position_id" then

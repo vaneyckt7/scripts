@@ -60,6 +60,7 @@ Template for new versions:
 - `unforbid`: loose items in a building that citizens cannot walk through (e.g. a statue) now count as reachable when a citizen can stand next to it, and checking which items are reachable is much faster
 - `unforbid`: no longer unforbids what foreigners (e.g. merchants) wear or carry, unless they are caged or chained, so citizens do not run to fetch it when they die
 - `exportlegends`: ``slayer_caste``, ``woundee_caste``, ``old_caste``, and ``new_caste`` in historical events are now exported as caste names instead of numbers that depend on the race
+- `exportlegends`: no longer export the ``histfig`` of ``masterpiece_lost`` events, since DF usually leaves a wrong or nonexistent ID there
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
