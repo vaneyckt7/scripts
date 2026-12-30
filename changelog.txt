@@ -80,6 +80,7 @@ Template for new versions:
 - `quickfort`: chop designations now ignore branches, like the game does, so trees that stand outside of the blueprint are not felled
 - `quickfort`: removing designations (``x``) now also cancels the jobs that are already waiting on those tiles, and also works on tiles under furniture
 - `quickfort`: designating trees, plants, ramp removal, or items no longer changes the priority or cancels the dig job of tiles that have nothing of that kind
+- `gui/gm-editor`: looking up an ID no longer errors when a vector is selected, the list is empty, or the selected element was removed, and uses the vector's ref-target when one of its elements is selected; moving the map to the target's location no longer errors in the last two cases or when the target is a Lua table; a list now stays open when its selected element is removed, and pressing Enter in a list that shows no rows no longer errors
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone
