@@ -21,10 +21,8 @@ Usage
 
     autonick all [<options>]
 
-You may wish to use this script with the "repeat" command so that new migrants
-automatically get nicknamed::
-
-    repeat -name autonick -time 3 -timeUnits months -command [ autonick all ]
+To nickname new migrants automatically every week, enable ``autonick`` in
+`gui/control-panel`.
 
 Options
 -------
