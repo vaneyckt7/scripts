@@ -2,14 +2,15 @@ siren
 =====
 
 .. dfhack-tool::
-    :summary: Wake up sleeping units and stop parties.
-    :tags: unavailable
+    :summary: Wake up sleeping units.
+    :tags: fort armok units
 
-Sound the alarm! This tool can shake your sleeping units awake and knock some
-sense into your party animal military dwarves so they can address a siege.
+Sound the alarm! This tool can shake your sleeping units awake so they can
+address a siege.
 
-Note that this is not without consequences. Affected dwarves will receive a
-negative thought about noise, tiredness, and lack of protection.
+Note that this is not without consequences. Affected dwarves will receive
+negative thoughts about tiredness and lack of protection. Dwarves who are
+still very tired will soon go back to sleep.
 
 Usage
 -----
