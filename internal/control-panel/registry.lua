@@ -71,6 +71,9 @@ COMMANDS_BY_IDX = {
     {command='tailor', group='automation', mode='enable'},
     {command='tailor confiscate false', group='automation', mode='run',
         desc='Enable if you don\'t want old clothes to be dumped. Pairs well with cleanowned-nodump.'},
+    {command='unforbid', group='automation', mode='repeat',
+        desc='When there are no invaders, unforbid all reachable items and buildings (also ones you forbade), except worn ones.',
+        params={'--time', '1', '--timeUnits', 'days', '--command', '[', 'unforbid', 'all', '--no-siege', '-q', ']'}},
 
     -- bugfix tools
     {command='adamantine-cloth-wear', help_command='tweak', group='bugfix', mode='tweak', default=true,

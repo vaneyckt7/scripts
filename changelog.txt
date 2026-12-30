@@ -35,6 +35,8 @@ Template for new versions:
 - `gui/control-panel`: new options to run `autonick` and `remove-wear` every week
 - `remove-wear`: new ``--quiet`` option to not report how many items were affected
 - `autonick`: new ``--male``, ``--female``, ``--race``, and ``--file`` options, so different groups can get nicknames from different lists
+- `unforbid`: new ``--no-siege`` option does nothing while there are invaders on the map
+- `control-panel`: `unforbid` can now run once a day when there are no invaders on the map (off by default)
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -54,6 +56,8 @@ Template for new versions:
 - `gui/gm-editor`: clicking a row near the top or bottom of a scrolling list opens that row instead of a different one, a quick second click on a row no longer opens two levels at once, and clicking on the help page no longer opens a hidden row
 - `add-recipe`: ``add-recipe single`` no longer adds a recipe the civ already knows a second time, and adds digging tools and training weapons to the civ's own lists for them instead of to its normal weapons
 - `add-recipe`: show a clear error outside fortress mode, instead of a Lua traceback or adding recipes to an unrelated group
+- `unforbid`: loose items in a building that citizens cannot walk through (e.g. a statue) now count as reachable when a citizen can stand next to it, and checking which items are reachable is much faster
+- `unforbid`: no longer unforbids what foreigners (e.g. merchants) wear or carry, unless they are caged or chained, so citizens do not run to fetch it when they die
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
