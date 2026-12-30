@@ -27,6 +27,7 @@ Template for new versions:
 # Future
 
 ## New Tools
+- `save-output`: save the output of any DFHack command to a text file, for example to export a tool's settings
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
