@@ -2,28 +2,8 @@ unforbid
 ========
 
 .. dfhack-tool::
-    :summary: Unforbid all items.
+    :summary: Old name of the claim command.
     :tags: fort productivity items
 
-This tool quickly and easily unforbids all items. This is especially useful
-after a siege to allow cleaning up the mess (or dumping of caged prisoner's
-equipment with `stripcaged`).
-
-Usage
------
-
-::
-
-    unforbid all [<options>]
-
-Options
--------
-
-``-u``, ``--include-unreachable``
-    Allows the tool to unforbid unreachable items.
-
-``-q``, ``--quiet``
-    Suppress non-error console output.
-
-``-X``, ``--include-worn``
-    Include worn (X) and tattered (XX) items when unforbidding.
+This tool has been renamed to `claim`. ``unforbid`` still works and takes the
+same arguments.
