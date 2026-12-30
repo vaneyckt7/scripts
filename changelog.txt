@@ -47,6 +47,7 @@ Template for new versions:
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
+- `gui/civ-alert`: while a civilian alert is active, show how many civilians are not in the burrow yet; click on the count to zoom to each of them in turn
 
 ## Removed
 

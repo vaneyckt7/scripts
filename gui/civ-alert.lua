@@ -50,6 +50,35 @@ function remove_civalert_burrow(id)
     end
 end
 
+-- soldiers on duty ignore the alert; DF gives squad members a military profession only while they are on duty
+local function is_on_duty(unit)
+    return unit.military.squad_id ~= -1 and df.profession.attrs[unit.profession].military
+end
+
+local function is_in_any_burrow(unit, burrows)
+    local pos = xyz2pos(dfhack.units.getPosition(unit))
+    for _,burrow in ipairs(burrows) do
+        if dfhack.burrows.isAssignedTile(burrow, pos) then return true end
+    end
+    return false
+end
+
+-- returns the citizens and residents that the alert applies to, but that are not in a civalert burrow
+function get_units_outside()
+    local burrows = {}
+    for _,id in ipairs(get_civ_alert().burrows) do
+        local burrow = df.burrow.find(id)
+        if burrow then table.insert(burrows, burrow) end -- the burrow may have been deleted
+    end
+    local units = {}
+    for _,unit in ipairs(dfhack.units.getCitizens()) do
+        if not is_on_duty(unit) and not is_in_any_burrow(unit, burrows) then
+            table.insert(units, unit)
+        end
+    end
+    return units
+end
+
 local function toggle_civalert_burrow(id)
     local burrows = get_civ_alert().burrows
     if utils.binsearch(burrows, id) then
@@ -112,11 +141,12 @@ end
 
 CivalertOverlay = defclass(CivalertOverlay, overlay.OverlayWidget)
 CivalertOverlay.ATTRS{
-    desc='Adds a button for activating a civilian alert when the squads panel is open.',
+    desc='Adds a button for activating a civilian alert and shows how many civilians are not in the burrow yet.',
     default_pos={x=-15,y=-1},
     default_enabled=true,
     viewscreens='dwarfmode',
     frame={w=20, h=5},
+    overlay_onupdate_max_freq_seconds=1,
 }
 
 local function is_squads_panel_open()
@@ -151,6 +181,8 @@ local function get_button_pen(idx)
 end
 
 function CivalertOverlay:init()
+    self.last_unit_id = -1
+
     self:addviews{
         widgets.Panel{
             frame={t=0, r=0, w=16, h=5},
@@ -172,6 +204,14 @@ function CivalertOverlay:init()
                 },
             },
         },
+        widgets.Label{
+            view_id='num_outside',
+            frame={t=0, r=1, w=14, h=1}, -- on the top border of the alert button panel
+            text='',
+            auto_height=false,
+            visible=can_clear_alarm,
+            on_click=self:callback('zoom_to_next_unit_outside'),
+        },
         widgets.Panel{
             frame={b=0, r=0, w=20, h=4},
             frame_style=gui.MEDIUM_FRAME,
@@ -189,6 +229,34 @@ function CivalertOverlay:init()
             },
         },
     }
+end
+
+function CivalertOverlay:overlay_onupdate()
+    local label = self.subviews.num_outside
+    if not can_clear_alarm() then
+        label:setText('') -- so the next alert does not start with an old count
+        return
+    end
+    local num_outside = #get_units_outside()
+    label:setText{{
+        text=('%d outside'):format(num_outside),
+        pen=num_outside > 0 and COLOR_YELLOW or COLOR_LIGHTGREEN,
+    }}
+end
+
+function CivalertOverlay:zoom_to_next_unit_outside()
+    local units = get_units_outside()
+    if #units == 0 then return end
+    table.sort(units, function(a, b) return a.id < b.id end)
+    local next_unit = units[1]
+    for _,unit in ipairs(units) do
+        if unit.id > self.last_unit_id then
+            next_unit = unit
+            break
+        end
+    end
+    self.last_unit_id = next_unit.id
+    dfhack.gui.revealInDwarfmodeMap(xyz2pos(dfhack.units.getPosition(next_unit)), true, true)
 end
 
 OVERLAY_WIDGETS = {big_red_button=CivalertOverlay}

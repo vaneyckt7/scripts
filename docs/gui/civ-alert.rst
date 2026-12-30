@@ -51,6 +51,12 @@ squads panel is open is configurable via `gui/overlay`. The overlay panel also
 gives you a way to launch `gui/civ-alert` if you need to change which burrow(s)
 civilians should be gathering in.
 
+While a civilian alert is active, the top of the panel shows how many of your
+citizens and residents are not in the burrow yet, so you know when everybody is
+safe. Click on the count to zoom to one of them, and click again to zoom to the
+next one. Squad members who are on duty are not counted, since they ignore the
+alert. Animals are not counted either.
+
 Technical notes
 ---------------
 
