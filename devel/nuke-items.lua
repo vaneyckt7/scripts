@@ -2,7 +2,9 @@
 
 local count = 0
 
-for _,v in ipairs(df.global.world.items.all) do
+local items = df.global.world.items.other.IN_PLAY
+for i=#items-1,0,-1 do -- backwards, since removing an item takes it out of this list
+    local v = items[i]
     if not (v.flags.in_building or v.flags.construction or v.flags.in_job
             or dfhack.items.getGeneralRef(v,df.general_ref_type.UNIT_HOLDER)) then
         count = count + 1
