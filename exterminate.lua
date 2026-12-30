@@ -165,6 +165,14 @@ local function getMapRaces(opts)
     return map_races
 end
 
+local function parsePercent(arg)
+    local percent = argparse.positiveInt(arg, 'percent')
+    if percent > 100 then
+        qerror(('percent must be from 1 to 100; got "%s"'):format(arg))
+    end
+    return percent
+end
+
 if dfhack_flags.module then
     return
 end
@@ -184,6 +192,8 @@ local positionals = argparse.processArgsGetopt(args, {
     {'o', 'only-visible', handler = function() options.only_visible = true end},
     {'f', 'include-friendly', handler = function() options.include_friendly = true end},
     {'l', 'limit', handler = function(arg) options.limit = argparse.positiveInt(arg, 'limit') end, hasArg = true},
+    {'p', 'percent', handler = function(arg) options.percent = parsePercent(arg) end, hasArg = true},
+    {nil, 'thanos', handler = function() options.percent = 50 end},
 })
 
 if not dfhack.isMapLoaded() then
@@ -250,7 +260,7 @@ if not positionals[1] or positionals[1] == 'list' then
     return
 end
 
-local count, target = 0, 'creature(s)'
+local units, target = {}, 'creature(s)'
 local race_name = table.concat(positionals, ' ')
 if race_name:lower() == 'undead' then
     target = 'undead'
@@ -259,24 +269,16 @@ if race_name:lower() == 'undead' then
     end
     for _, unit in pairs(df.global.world.units.active) do
         if dfhack.units.isUndead(unit) and checkUnit(options, unit) then
-            killUnit(unit, options.method)
-            count = count + 1
+            table.insert(units, unit)
         end
     end
 elseif positionals[1]:split(':')[1] == "all" then
     options.selected_caste = positionals[1]:split(':')[2]
 
     for _, unit in ipairs(df.global.world.units.active) do
-        if options.limit > 0 and count >= options.limit then
-            break
+        if checkUnit(options, unit) then
+            table.insert(units, unit)
         end
-        if not checkUnit(options, unit) then
-            goto skipunit
-        end
-
-        killUnit(unit, options.method)
-        count = count + 1
-        :: skipunit ::
     end
 else
     local selected_race, selected_caste = race_name, nil
@@ -313,20 +315,27 @@ else
     options.selected_caste = selected_caste
 
     for _, unit in pairs(df.global.world.units.active) do
-        if options.limit > 0 and count >= options.limit then
-            break
+        if checkUnit(options, unit) and selected_race == df.creature_raw.find(unit.race).creature_id then
+            table.insert(units, unit)
         end
-        if not checkUnit(options, unit) then
-            goto skipunit
-        end
-
-        if selected_race == df.creature_raw.find(unit.race).creature_id then
-            killUnit(unit, options.method)
-            count = count + 1
-        end
-
-        :: skipunit ::
     end
+end
+
+local count = #units
+if options.percent then
+    count = count * options.percent // 100
+end
+if options.limit > 0 then
+    count = math.min(count, options.limit)
+end
+
+rng = rng or dfhack.random.new()
+for i = 1, count do
+    if options.percent then
+        local pick = i + rng:random(#units - i + 1)
+        units[i], units[pick] = units[pick], units[i]
+    end
+    killUnit(units[i], options.method)
 end
 
 print(([[Exterminated %d %s.]]):format(count, target))

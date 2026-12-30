@@ -42,6 +42,8 @@ Examples
     Kill all non-friendly creatures.
 ``exterminate all:MALE``
     Kill all non-friendly male creatures.
+``exterminate BIRD_RAVEN --percent 50``
+    Kill a random half of the ravens on the map.
 
 Options
 -------
@@ -55,6 +57,12 @@ Options
     Specifies the tool should also kill units friendly to the player.
 ``-l``, ``--limit <num>``
     Set the maximum number of units to exterminate.
+``-p``, ``--percent <num>``
+    Kill only this percentage (1 to 100) of the matching units, chosen at
+    random. The number of units to kill is rounded down, so 50 percent of 5
+    units kills 2. If ``--limit`` is also given, it caps that number.
+``--thanos``
+    The same as ``--percent 50``.
 
 Methods
 -------
