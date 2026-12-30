@@ -30,7 +30,8 @@ Examples
 --------
 
 ``caravan``
-    List IDs and information about all caravans on the map.
+    List IDs and information about all caravans on the map, including whether a
+    caravan at the depot is still unloading or ready to trade.
 ``caravan extend``
     Force a caravan that is leaving to return to the depot and extend their
     stay another 7 days.

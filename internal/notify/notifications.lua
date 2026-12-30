@@ -4,6 +4,7 @@ local dlg = require('gui.dialogs')
 local gui = require('gui')
 local json = require('json')
 local utils = require('utils')
+local caravan_common = reqscript('internal/caravan/common')
 local list_agreements = reqscript('list-agreements')
 local repeat_util = require('repeat-util')
 local stuck_squad = reqscript('fix/stuck-squad')
@@ -640,23 +641,9 @@ NOTIFICATIONS_BY_IDX = {
             if #caravans == 0 then return end
             local num_ready = 0
             for _, car in ipairs(caravans) do
-                if car.trade_state ~= df.caravan_state.T_trade_state.AtDepot then
-                    goto skip
+                if caravan_common.is_ready_to_trade(car) then
+                    num_ready = num_ready + 1
                 end
-                local car_civ = car.entity
-                for _, unit in ipairs(df.global.world.units.active) do
-                    if unit.civ_id ~= car_civ or not dfhack.units.isMerchant(unit) then
-                        goto continue
-                    end
-                    for _, inv_item in ipairs(unit.inventory) do
-                        if inv_item.item.flags.trader then
-                            goto skip
-                        end
-                    end
-                    ::continue::
-                end
-                num_ready = num_ready + 1
-                ::skip::
             end
             if num_ready > 0 then
                 return ('%d trader%s %s ready to trade'):format(

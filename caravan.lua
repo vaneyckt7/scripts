@@ -1,6 +1,7 @@
 -- Adjusts properties of caravans and provides overlays for enhanced trading
 --@ module = true
 
+local common = reqscript('internal/caravan/common')
 local movegoods = reqscript('internal/caravan/movegoods')
 local pedestal = reqscript('internal/caravan/pedestal')
 local trade = reqscript('internal/caravan/trade')
@@ -65,6 +66,9 @@ function commands.list()
             dfhack.translation.translateName(df.historical_entity.find(car.entity).name)
         )))
         print('  ' .. (df.caravan_state.T_trade_state[car.trade_state] or ('Unknown state: ' .. car.trade_state)))
+        if car.trade_state == df.caravan_state.T_trade_state.AtDepot then
+            print(common.is_ready_to_trade(car) and '  Ready to trade' or '  Still unloading')
+        end
         print(('  %d day(s) remaining'):format(math.floor(car.time_remaining / 120)))
         for flag, msg in pairs(INTERESTING_FLAGS) do
             if car.flags[flag] then
