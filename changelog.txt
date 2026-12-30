@@ -105,6 +105,7 @@ Template for new versions:
 - `gui/create-item`, `modtools/create-item`: new ``--grown`` option marks the created items as grown, so wooden items do not offend elven traders
 - `gui/design`: the Diagonal shape now has a line thickness option, for diagonal paths wider than one tile
 - `unforbid`: renamed to `claim`. The old name still works.
+- `gui/design`: remember settings such as priority, auto-commit, line thickness, and spacing for the next time the tool is opened
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)
