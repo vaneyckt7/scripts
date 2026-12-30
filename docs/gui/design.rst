@@ -20,6 +20,9 @@ Usage
 Shapes
 ------
 
+The tool opens with the shape you last selected. It starts with Rectangle each
+time you start DF.
+
 - Rectangle
     - They can be hollow or filled using 'h'.
     - When hollow line thickness can be increased/decreased using 'T'/'t'.
