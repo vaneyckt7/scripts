@@ -48,6 +48,9 @@ Template for new versions:
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 
+## Documentation
+- `gui/civ-alert`: describe how animals and pastures are affected by a civilian alert
+
 ## Removed
 
 # 53.18-r1
