@@ -377,8 +377,17 @@ function Diag:init()
             name = "Spacing",
             type = "plusminus",
             value = 5,
-            min = 1,
+            min = function(shape) return shape.options.thickness.value end,
             keys = { "CUSTOM_T", "CUSTOM_SHIFT_T" },
+        },
+        thickness = {
+            name = "Line thickness",
+            type = "plusminus",
+            value = 1,
+            min = 1,
+            -- gui/design lets the value go one above max, and lines as thick as the spacing fill the whole area
+            max = function(shape) return shape.options.spacing.value - 1 end,
+            keys = { "CUSTOM_N", "CUSTOM_SHIFT_N" },
         },
         reverse = {
             name = "Reverse",
@@ -395,7 +404,7 @@ function Diag:has_point(x, y)
         mult = -1
     end
 
-    if (x + mult * y) % self.options.spacing.value == 0 then
+    if (x + mult * y) % self.options.spacing.value < self.options.thickness.value then
         return true
     else
         return false
