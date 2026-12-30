@@ -21,6 +21,9 @@ Examples
     Add a thought to the unit currently selected in the UI.
 ``add-thought --unit 23142 --emotion GRATITUDE --thought GoodMeal --strength 1``
     Make unit 23142 feel a light sense of gratitude for eating a good meal.
+``add-thought --emotion SATISFACTION --thought PerformedRiteDedicatedTemple --subthought 84 --strength 1``
+    Make the selected unit feel satisfied after performing the rites of the
+    religion with entity id 84 in a dedicated temple.
 
 Options
 -------
@@ -40,6 +43,18 @@ Options
     The subthought identifier. If the thought is the name of a syndrome, then
     the subthought should be the syndrome id. If not specified, defaults to
     ``0`` (which is what you want for most thought types).
+
+    Some thoughts name a religion or a deity, and the subthought says which one.
+    To see what a thought names, print its caption, for example:
+    ``:lua !df.unit_thought_type.attrs.PerformedRiteDedicatedTemple.caption``.
+
+    - ``[entity]``: the id of a historical entity. For the ``PerformedRite``
+      thoughts, this is a religion, not the deity it worships. To list the
+      religions in your world, run
+      ``:lua for _,e in ipairs(df.global.world.entities.all) do if e.type == df.historical_entity_type.Religion then print(e.id, dfhack.translation.translateName(e.name, true)) end end``.
+    - ``[deity]`` or ``[histfig]``: the id of a historical figure. To list the
+      deities in your world, run
+      ``:lua for _,h in ipairs(df.global.world.history.figures) do if h.flags.deity then print(h.id, dfhack.df2console(dfhack.translation.translateName(h.name, true))) end end``.
 ``--strength <strength>``
     The strength of the emotion, corresponding to the strength of the need that
     this emotion might cause or fulfill. Common values for this are ``1``
