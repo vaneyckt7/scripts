@@ -208,7 +208,7 @@ function enqueue_building_orders(buildings, ctx)
         local db_entry = b.db_entry
         log('processing %s, defined from spreadsheet cell(s): %s',
             db_entry.label, table.concat(b.cells, ', '))
-        local filters = dfhack.buildings.getFiltersByType(
+        local filters = db_entry.filters or dfhack.buildings.getFiltersByType(
             {}, db_entry.type, db_entry.subtype, db_entry.custom)
         if not filters then
             error(string.format(

@@ -72,6 +72,10 @@ local function flood_fill(ctx, grid, seen_cells, x, y, data, db, aliases)
     if not safe_index(grid, y, x) then return 0 end
     local cell, text = grid[y][x].cell, grid[y][x].text
     if seen_cells[cell] then return 0 end
+    -- touching 1x1 buildings are never one building, so ones with different properties must not be merged
+    if data.db_entry and data.db_entry.max_width == 1 and data.db_entry.max_height == 1 and text ~= data.text then
+        return 0
+    end
     local keys, extent = quickfort_parse.parse_cell(ctx, text)
     if aliases[string.lower(keys)] then keys = aliases[string.lower(keys)] end
     local db_entry = db[keys]
@@ -96,7 +100,7 @@ local function flood_fill(ctx, grid, seen_cells, x, y, data, db, aliases)
     if data.db_entry then
         if data.db_entry.merge_fn then data.db_entry:merge_fn(db_entry) end
     else
-        data.db_entry = db_entry
+        data.db_entry, data.text = db_entry, text
     end
     table.insert(data.cells, cell)
     seen_cells[cell] = true

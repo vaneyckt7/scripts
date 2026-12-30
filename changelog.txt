@@ -33,6 +33,7 @@ Template for new versions:
 
 ## New Features
 - `control-panel`: `bedrooms` and `burial` can now be run automatically every day, and `burial` has a ``--quiet`` option
+- `quickfort`: pressure plates in ``#build`` blueprints can now be configured, e.g. ``Tp{water=4-7 single_use=true}``, and need one mechanism for each kind of trigger, like in the game's own placement panel
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `exterminate`: new ``--percent`` option (and ``--thanos`` for 50 percent) to kill only a random share of the matching units
 - `gui/control-panel`: new options to run `autonick` and `remove-wear` every week
@@ -65,6 +66,7 @@ Template for new versions:
 - `exportlegends`: ``slayer_caste``, ``woundee_caste``, ``old_caste``, and ``new_caste`` in historical events are now exported as caste names instead of numbers that depend on the race
 - `exportlegends`: no longer export the ``histfig`` of ``masterpiece_lost`` events, since DF usually leaves a wrong or nonexistent ID there
 - `gui/autochop`: the burrow list no longer scrolls back to the selected burrow when the data refreshes (about every 10 seconds) or the window is moved, resized, or minimized
+- `quickfort`: touching 1x1 buildings in ``#build`` blueprints, like track stops or levers, no longer get each other's names, routes, and other properties
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone
