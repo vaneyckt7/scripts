@@ -29,6 +29,8 @@ Examples
     Synchronize movement of all active windmills.
 ``sync-windmills -r``
     Randomize the movement of all active windmills.
+``sync-windmills -w``
+    Make waves travel with the wind across a field of active windmills.
 
 Options
 -------
@@ -39,3 +41,8 @@ Options
     Randomize the polarity and timer value for all windmills.
 ``-t``, ``--timing-only``
     Randomize windmill polarity, but synchronize windmill timers.
+``-w``, ``--wave``
+    Set polarity and timer by each windmill's position along the wind, so that
+    waves appear to travel with the wind across the map. Run it again after new
+    windmills start turning. Cannot be combined with ``--randomize`` or
+    ``--timing-only``.
