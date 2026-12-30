@@ -546,10 +546,11 @@ function GmEditorUi:set(key,input)
     self:updateTarget(true)
 end
 function GmEditorUi:onInput(keys)
+    -- look up the clicked row first: selecting it can scroll the list, and a quick second click opens it
+    local index = keys._MOUSE_L and self.subviews.pages:getSelected() == 1 and self.subviews.list_main:getIdxUnderMouse()
+    local trg = self:currentTarget()
     if GmEditorUi.super.onInput(self, keys) then
-        local index = self.subviews.list_main:getIdxUnderMouse()
-        if keys._MOUSE_L and index then
-            local trg = self:currentTarget()
+        if index and trg == self:currentTarget() then
             local trg_type = type(trg.target[trg.keys[index]])
             if trg_type == 'userdata' or trg_type == 'table' then
                 self:editSelected(index)

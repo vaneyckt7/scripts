@@ -50,6 +50,7 @@ Template for new versions:
 - `exterminate`: ``exterminate undead`` now respects ``--limit``
 - `remove-wear`: ``remove-wear all -h`` now shows the help instead of removing the wear from all items
 - `adaptation`: ``--all`` now only works in fortress mode; elsewhere it could change unrelated creatures or ask for the ``--all`` option again
+- `gui/gm-editor`: clicking a row near the top or bottom of a scrolling list opens that row instead of a different one, a quick second click on a row no longer opens two levels at once, and clicking on the help page no longer opens a hidden row
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
