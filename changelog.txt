@@ -68,6 +68,7 @@ Template for new versions:
 - `exportlegends`: no longer export the ``histfig`` of ``masterpiece_lost`` events, since DF usually leaves a wrong or nonexistent ID there
 - `gui/autochop`: the burrow list no longer scrolls back to the selected burrow when the data refreshes (about every 10 seconds) or the window is moved, resized, or minimized
 - `quickfort`: touching 1x1 buildings in ``#build`` blueprints, like track stops or levers, no longer get each other's names, routes, and other properties
+- `gui/create-item`, `modtools/create-item`: ``--pos`` now also works for stackable items like drinks and meat
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone
@@ -97,6 +98,7 @@ Template for new versions:
 - `gui/launcher`: the help now lists the keys and mouse actions for editing the command line, and shows the right hotkey for the tag filter (Ctrl-F)
 - `prioritize`: ``prioritize mining`` prioritizes all current digging, channeling, ramp, and stair carving jobs
 - `control-panel`: ``automilk`` now checks for animals to milk every 6 days instead of every 14, so they wait less once they are ready
+- `gui/create-item`, `modtools/create-item`: new ``--grown`` option marks the created items as grown, so wooden items do not offend elven traders
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)

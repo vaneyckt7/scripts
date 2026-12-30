@@ -264,6 +264,7 @@ local opts = {}
 local positionals = argparse.processArgsGetopt({ ... }, {
     { nil, 'startup',      handler = function() opts.startup = true end },
     { 'f', 'unrestricted', handler = function() opts.unrestricted = true end },
+    { 'g', 'grown',        handler = function() opts.grown = true end },
     { 'h', 'help',         handler = function() opts.help = true end },
     {
         'u',

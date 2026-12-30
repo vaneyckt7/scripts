@@ -298,9 +298,9 @@ local function createItem(mat, itemType, quality, creator, description, amount)
         item:setStackSize(amount)
     end
     if item_type == 'DRINK' then
-        return moveToContainer(item, creator, 'BARREL')
+        return {moveToContainer(item, creator, 'BARREL')}
     elseif mat_token == 'WATER' or mat_token == 'LYE' then
-        return moveToContainer(item, creator, 'BUCKET')
+        return {moveToContainer(item, creator, 'BUCKET')}
     end
     return items
 end
@@ -344,17 +344,17 @@ function hackWish(accessors, opts)
         until count
     end
     if not mattype or not itemtype then return end
-    if df.item_type.attrs[itemtype].is_stackable then
-        local mat = typesThatUseCreaturesExceptCorpses[df.item_type[itemtype]] and {matindex, casteId} or {mattype, matindex}
-        return createItem(mat, {itemtype, itemsubtype}, quality, unit, description, count)
-    end
     local items = {}
+    local stack_size = 1
+    if df.item_type.attrs[itemtype].is_stackable then
+        count, stack_size = 1, count
+    end
     for _ = 1,count do
         if itemtype == df.item_type.CORPSEPIECE or itemtype == df.item_type.CORPSE then
             table.insert(items, createCorpsePiece(unit, bodypart, partlayerID, matindex, casteId, corpsepieceGeneric))
         else
             local mat = typesThatUseCreaturesExceptCorpses[df.item_type[itemtype]] and {matindex, casteId} or {mattype, matindex}
-            for _,item in ipairs(createItem(mat, {itemtype, itemsubtype}, quality, unit, description, 1)) do
+            for _,item in ipairs(createItem(mat, {itemtype, itemsubtype}, quality, unit, description, stack_size)) do
                 table.insert(items, item)
             end
         end
@@ -362,6 +362,15 @@ function hackWish(accessors, opts)
     if opts.pos then
         for _,item in ipairs(items) do
             dfhack.items.moveToGround(item, opts.pos)
+        end
+    end
+
+    if opts.grown then
+        for _,item in ipairs(items) do
+            item.flags2.grown = true
+            for _,contained_item in ipairs(dfhack.items.getContainedItems(item)) do
+                contained_item.flags2.grown = true
+            end
         end
     end
 
@@ -392,6 +401,7 @@ local positionals = argparse.processArgsGetopt({...}, {
         handler = function(arg) opts.count = argparse.nonnegativeInt(arg, 'count') end,
     },
     {'p', 'pos', hasArg = true, handler = function(arg) opts.pos = argparse.coords(arg) end},
+    {'g', 'grown', handler = function() opts.grown = true end},
 })
 
 if positionals[1] == 'help' then opts.help = true end
@@ -450,4 +460,4 @@ local accessors = {
     end,
 }
 
-hackWish(accessors, {pos=opts.pos})
+hackWish(accessors, {pos=opts.pos, grown=opts.grown})

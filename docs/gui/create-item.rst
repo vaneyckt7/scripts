@@ -48,6 +48,10 @@ Options
     If specified, items will be spawned at the given coordinates instead of at
     the creator unit's feet. ``here`` can be used in place of ``<x>,<y>,<z>``
     to use the active keyboard cursor.
+``-g``, ``--grown``
+    Mark the items as grown instead of made from a felled tree, like the wooden
+    goods that elves bring. `caravan` does not count grown items as wood when it
+    checks which items would offend elven traders.
 ``--startup``
     Instead of showing the item creation interface, start monitoring for a
     modded reaction with a code of ``DFHACK_WISH``. When a reaction with that
