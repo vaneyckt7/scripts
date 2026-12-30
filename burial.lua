@@ -4,11 +4,12 @@
 local argparse = require('argparse')
 local quickfort = reqscript('quickfort')
 
-local cur_zlevel, citizens, pets = false, true, true
+local cur_zlevel, citizens, pets, quiet = false, true, true, false
 argparse.processArgsGetopt({...}, {
     {'z', 'cur-zlevel', handler=function() cur_zlevel = true end},
     {'c', 'citizens-only', handler=function() pets = false end},
     {'p', 'pets-only', handler=function() citizens = false end},
+    {'q', 'quiet', handler=function() quiet = true end},
 })
 local tomb_blueprint = {
     mode = 'zone',
@@ -19,7 +20,9 @@ local tomb_blueprint = {
 
 local tomb_count = 0
 for _, coffin in pairs(df.global.world.buildings.other.COFFIN) do
-    if #coffin.relations > 0 or cur_zlevel and coffin.z ~= df.global.window_z then
+    if #coffin.relations > 0 or cur_zlevel and coffin.z ~= df.global.window_z or
+        dfhack.buildings.markedForRemoval(coffin)
+    then
         goto skip
     end
     tomb_blueprint.pos = xyz2pos(coffin.x1, coffin.y1, coffin.z)
@@ -28,4 +31,6 @@ for _, coffin in pairs(df.global.world.buildings.other.COFFIN) do
     ::skip::
 end
 
-print(('Created %s tomb(s).'):format(tomb_count))
+if not quiet then
+    print(('Created %s tomb(s).'):format(tomb_count))
+end

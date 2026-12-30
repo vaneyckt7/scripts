@@ -29,8 +29,10 @@ Template for new versions:
 ## New Tools
 - `siren`: (reinstated) wake up sleeping units, in the whole fort or only in the given burrows
 - `save-output`: save the output of any DFHack command to a text file, for example to export a tool's settings
+- `bedrooms`: create a bedroom zone for each bed that isn't in a zone yet, including beds that are not built yet
 
 ## New Features
+- `control-panel`: `bedrooms` and `burial` can now be run automatically every day, and `burial` has a ``--quiet`` option
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `exterminate`: new ``--percent`` option (and ``--thanos`` for 50 percent) to kill only a random share of the matching units
 - `gui/control-panel`: new options to run `autonick` and `remove-wear` every week
@@ -64,6 +66,7 @@ Template for new versions:
 - `exportlegends`: no longer export the ``histfig`` of ``masterpiece_lost`` events, since DF usually leaves a wrong or nonexistent ID there
 
 ## Misc Improvements
+- `burial`: coffins that are marked for removal no longer get a tomb zone
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 - `caravan`: ``caravan list`` now shows whether a caravan at the depot is still unloading or ready to trade
