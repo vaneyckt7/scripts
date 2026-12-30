@@ -59,6 +59,7 @@ Template for new versions:
 - `gui/design`: opens with the shape you last selected instead of always with Rectangle
 - `gui/notify`: the adventure mode suffocation bar is now drawn with bubbles instead of solid blocks
 - `fix/blood-del`: also stop caravans from bringing barrels of venom
+- `exportlegends`: include the sexual orientation of historical figures in ``legends_plus.xml``
 
 ## Removed
 
