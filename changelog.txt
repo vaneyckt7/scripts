@@ -49,6 +49,7 @@ Template for new versions:
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
 - `exterminate`: ``exterminate undead`` now respects ``--limit``
 - `remove-wear`: ``remove-wear all -h`` now shows the help instead of removing the wear from all items
+- `adaptation`: ``--all`` now only works in fortress mode; elsewhere it could change unrelated creatures or ask for the ``--all`` option again
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
