@@ -29,6 +29,7 @@
 
 local gui = require('gui')
 local guidm = require('gui.dwarfmode')
+local json = require('json')
 local overlay = require('plugins.overlay')
 local plugin = require('plugins.design')
 local quickfort = reqscript('quickfort')
@@ -40,6 +41,10 @@ local widgets = require('gui.widgets')
 
 local Point = util.Point
 local getMousePoint = util.getMousePoint
+
+-- tests that open the window must not read or overwrite the player's own settings
+config = config or dfhack.internal.IN_TEST and {data={}, write=function(self, data) self.data = data end}
+    or json.open(dfhack.getConfigPath() .. '/design.json')
 
 local to_pen = dfhack.pen.parse
 local guide_tile_pen = to_pen{
@@ -310,7 +315,40 @@ local function make_mode_option(desig, mode, ch1, ch2, ch1_color, ch2_color, x, 
     }
 end
 
+-- view_ids of the widgets whose values are kept in the config file
+local SAVED_WIDGETS = {
+    'stairs_top_subtype',
+    'stairs_bottom_subtype',
+    'stairs_only_subtype',
+    'building_outer_tiles',
+    'building_inner_tiles',
+    'priority',
+    'show_guides',
+    'autocommit',
+}
+
+-- the file can be edited by hand: a spacing of 0 would break the shape code, and a star with 20000 points would freeze the game
+local function is_valid_option_value(shape, option, value)
+    if option.type == 'bool' then return type(value) == 'boolean' end
+    -- the plus button goes one above the maximum; a maximum that is a function depends on the size of the drawn shape
+    return math.type(value) == 'integer' and value >= utils.getval(option.min, shape)
+        and value <= (tonumber(option.max) or math.huge) + 1
+end
+
+local function load_shape_options()
+    for _, shape in ipairs(shapes.all_shapes) do
+        for key, option in pairs(shape.options) do
+            local value = safe_index(config.data, 'shapes', shape.name, key)
+            if is_valid_option_value(shape, option, value) then option.value = value end
+        end
+        local invert = safe_index(config.data, 'shapes', shape.name, 'invert')
+        if shape.invertable and type(invert) == 'boolean' then shape.invert = invert end
+    end
+end
+
 function Design:init()
+    load_shape_options()
+
     self.needs_update = true
     self.marks = {}
     self.extra_points = {}
@@ -836,6 +874,28 @@ function Design:init()
             },
         },
     }
+
+    for _, view_id in ipairs(SAVED_WIDGETS) do
+        local widget, value = self.subviews[view_id], safe_index(config.data, view_id)
+        widget:setOption(value)
+        -- setOption picks the first option for a value it does not know
+        if widget:getOptionValue() ~= value then widget:setOption(widget.initial_option) end
+    end
+end
+
+function Design:save_settings()
+    local data = {shapes={}}
+    for _, view_id in ipairs(SAVED_WIDGETS) do
+        data[view_id] = self.subviews[view_id]:getOptionValue()
+    end
+    for _, shape in ipairs(shapes.all_shapes) do
+        local saved = {invert=shape.invert}
+        for key, option in pairs(shape.options) do
+            saved[key] = option.value
+        end
+        data.shapes[shape.name] = saved
+    end
+    config:write(data)
 end
 
 function Design:reset()
@@ -1580,6 +1640,12 @@ end
 
 function DesignScreen:onDismiss()
     view = nil
+    self.design_window:save_settings()
+end
+
+-- without this, the window stays open on the title screen, and quitting the game from there loses the settings
+dfhack.onStateChange['gui/design'] = function(sc)
+    if sc == SC_MAP_UNLOADED and view then view:dismiss() end
 end
 
 if dfhack_flags.module then return end

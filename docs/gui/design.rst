@@ -17,6 +17,12 @@ Usage
 
     gui/design
 
+Your settings, such as the priority, auto-commit, and the options of each shape
+(line thickness, spacing, and so on), are saved when you close the window and
+are used again the next time you open it, in any fort. They are stored in
+:file:`dfhack-config/design.json`. To go back to the original defaults, exit the
+game and delete that file.
+
 Shapes
 ------
 
