@@ -64,6 +64,7 @@ Template for new versions:
 - `unforbid`: no longer unforbids what foreigners (e.g. merchants) wear or carry, unless they are caged or chained, so citizens do not run to fetch it when they die
 - `exportlegends`: ``slayer_caste``, ``woundee_caste``, ``old_caste``, and ``new_caste`` in historical events are now exported as caste names instead of numbers that depend on the race
 - `exportlegends`: no longer export the ``histfig`` of ``masterpiece_lost`` events, since DF usually leaves a wrong or nonexistent ID there
+- `gui/autochop`: the burrow list no longer scrolls back to the selected burrow when the data refreshes (about every 10 seconds) or the window is moved, resized, or minimized
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone

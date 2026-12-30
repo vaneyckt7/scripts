@@ -302,8 +302,10 @@ function Autochop:update_choices()
             end
         end
     end
-    self.subviews.list:setChoices(choices)
-    self.subviews.list:updateLayout()
+    local saved_top = list.page_top
+    -- setChoices scrolls back to the selected row, and wraps around from the top if the selected one no longer exists
+    list:setChoices(choices, math.min(list.selected, #choices))
+    list:on_scrollbar(saved_top)
     self.subviews.chop_message:setText(has_chop_burrow and
             'Will chop in burrows tagged with "Chop"' or
             'Will chop any accessible trees on the map')
@@ -356,8 +358,24 @@ function Autochop:refresh_data()
     self.next_refresh_ms = dfhack.getTickCount() + REFRESH_MS
 end
 
+function Autochop:preUpdateLayout()
+    -- the hidden list of a minimized window has another size, so keep what was saved before minimizing
+    if self.list_hidden then return end
+    local list = self.subviews.list
+    self.list_top = list.page_top
+    self.selected_in_view = list.selected >= list.page_top and list.selected < list.page_top + list.page_size
+end
+
 function Autochop:postUpdateLayout()
     self:update_choices()
+    local list = self.subviews.list
+    self.list_hidden = not list.visible()
+    local top = self.list_top
+    -- keep the selected burrow in view when the window gets shorter or the list changed while it was hidden
+    if self.selected_in_view then
+        top = math.max(list.selected - list.page_size + 1, math.min(list.selected, top))
+    end
+    list:on_scrollbar(top)
 end
 
 -- refreshes data every 10 seconds or so
