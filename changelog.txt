@@ -52,6 +52,8 @@ Template for new versions:
 - `remove-wear`: ``remove-wear all -h`` now shows the help instead of removing the wear from all items
 - `adaptation`: ``--all`` now only works in fortress mode; elsewhere it could change unrelated creatures or ask for the ``--all`` option again
 - `gui/gm-editor`: clicking a row near the top or bottom of a scrolling list opens that row instead of a different one, a quick second click on a row no longer opens two levels at once, and clicking on the help page no longer opens a hidden row
+- `add-recipe`: ``add-recipe single`` no longer adds a recipe the civ already knows a second time, and adds digging tools and training weapons to the civ's own lists for them instead of to its normal weapons
+- `add-recipe`: show a clear error outside fortress mode, instead of a Lua traceback or adding recipes to an unrelated group
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

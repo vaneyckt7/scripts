@@ -1,14 +1,15 @@
 -- Script to add unknown crafting recipes to the player's civ.
 
 local itemDefs = df.global.world.raws.itemdefs
-local resources = df.historical_entity.find(df.global.plotinfo.civ_id).resources
-local civ = df.historical_entity.find(df.global.plotinfo.civ_id).entity_raw
+--outside fortress mode, civ_id does not point to the player's civ
+local entity = dfhack.world.isFortressMode() and df.historical_entity.find(df.global.plotinfo.civ_id)
+if (not entity) then
+  qerror("Could not find the player's civilization. This script only works in fortress mode.")
+end
 
-if (resources == nil) then
-  qerror("Could not find entity resources")
-elseif (itemDefs == nil) then
-  qerror("Could not find item raws!")
-elseif (civ == nil) then
+local resources = entity.resources
+local civ = entity.entity_raw
+if (civ == nil) then
   qerror("Could not find civilization type!")
 end
 
@@ -29,7 +30,23 @@ local categories = { --as:{1:'number[]',2:'number[]',3:'df.itemdef[]'}[]
   tool = {resources.tool_type, civ.equipment.tool_id, itemDefs.tools}
 }
 
-local diggers = resources.digger_type
+function getKnownAndNative(category, item)
+  --returns the lists of known and native recipes that the given item belongs in
+  --digging implements are separate from weapons in entity resources and in the civ's raws
+  --known training weapons also have their own list, which keeps them wooden, but the raws list them as weapons
+  --the civ's raws decide first, as in the game itself: a mod can list a pick as a weapon
+  if (df.itemdef_weaponst:is_instance(item)) then
+    local digger_id, weapon_id = civ.equipment.digger_id, civ.equipment.weapon_id
+    if (checkNative(digger_id, item.subtype)) then
+      return resources.digger_type, digger_id
+    elseif (item.flags.TRAINING) then
+      return resources.training_weapon_type, weapon_id
+    elseif (item.skill_melee == df.job_skill.MINING and not checkNative(weapon_id, item.subtype)) then
+      return resources.digger_type, digger_id
+    end
+  end
+  return category[1], category[2]
+end
 
 function checkKnown(known, itemType)
   --checks if the item with the given subtype is already known to the civ
@@ -63,8 +80,6 @@ function addItems(category, exotic)
     --category: the category of items we're adding
     --exotic: whether to add exotic items
   --returns: list of item objects that were added
-  local known_category = category[1]
-  local native = category[2]
   local all = category[3]
   local added = {} --as:df.itemdef[]
 
@@ -72,33 +87,16 @@ function addItems(category, exotic)
     local item = item --as:df.itemdef_weaponst
     local subtype = item.subtype
     local itemOk = false
-    local known = known_category
-    -- digging implements are seperate from weapons in entity resources.
-    if (df.itemdef_weaponst:is_instance(item) and item.skill_melee == df.job_skill.MINING) then
-      known = diggers
-    end
-
-    --check if it's a training weapon
-    local t1, t2 = pcall(function () return item.flags.TRAINING == false end)
-    local training = not(not t1 or t2)
+    local known, native = getKnownAndNative(category, item)
 
     --excludes procedural items, eg: "wavy spears" for divine origins
-    --nor do we want known items or training items (because adding training
-    --items seems to allow them to be made out of metals)
-    if (not item.base_flags.GENERATED and not training and not checkKnown(known, subtype)) then
+    --nor do we want known items
+    if (not item.base_flags.GENERATED and not checkKnown(known, subtype)) then
       itemOk = true
     end
 
     if (not exotic and not checkNative(native, subtype)) then
       itemOk = false
-    end
-
-    --if the weapon we're adding is a digging implement, add to diggers instead of weapons
-    --prevents picks from being duplicated, and puts great picks in correct category
-    if (df.itemdef_weaponst:is_instance(item) and item.skill_melee == df.job_skill.MINING) then
-      if (checkKnown(diggers, subtype)) then
-        itemOk = false
-      end
     end
 
     if (itemOk) then
@@ -145,13 +143,17 @@ function addSingleItem(itemstring)
   end
   local category = categories[string.lower(itemType)]
   if (category == nil) then return end
-  local known = category[1]
   local all = category[3]
 
   local addedItem = nil
-  --assume the user knows what they're doing, so no need for sanity checks
+  --assume the user knows what they're doing, so exotic, training and generated items are allowed
   for _, item in ipairs(all) do
     if (item.id == itemId) then
+      local known = getKnownAndNative(category, item)
+      if (checkKnown(known, item.subtype)) then
+        print("Recipe already known: " .. item.id .. " (" .. item.name .. ")")
+        return
+      end
       known:insert('#', item.subtype)
       addedItem = item
       break
