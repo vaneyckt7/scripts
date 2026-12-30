@@ -48,6 +48,7 @@ Template for new versions:
 - `sync-windmills`: new ``--wave`` option makes waves travel with the wind across your windmills
 - `gui/liquids`: new ``Mud`` brush to place mud on floors, ramps, and stairs, or remove it
 - `gui/design`: designate trees for chopping and plants for gathering
+- `gui/gm-unit`: new thoughts editor for removing a unit's thoughts and memories
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
