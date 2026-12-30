@@ -85,6 +85,7 @@ Template for new versions:
 - `armoks-blessing`: say that it affects only the citizens and residents of your fort, not every dwarf on the map
 - `gui/gm-editor`: show the matching tile character next to ``uint8_t`` and ``int8_t`` values
 - `modtools/reaction-trigger`: ``-clear -reactionName <name>`` now unregisters only the hooks of that reaction
+- `gui/blueprint`: new option to record z-levels from bottom to top, so the blueprint is played back upwards from the cursor
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)

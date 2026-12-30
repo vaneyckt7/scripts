@@ -270,7 +270,7 @@ end
 Blueprint = defclass(Blueprint, widgets.Window)
 Blueprint.ATTRS {
     frame_title='Blueprint',
-    frame={w=47, h=38, r=2, t=18},
+    frame={w=47, h=41, r=2, t=18},
     resizable=true,
     resize_min={h=10},
     autoarrange_subviews=true,
@@ -328,6 +328,16 @@ function Blueprint:init()
                 initial_option=self.presets.format},
             widgets.TooltipLabel{
                 text_to_wrap='File output format.',
+                show_tooltip=true}}},
+        widgets.ResizingPanel{autoarrange_subviews=true, subviews={
+            widgets.CycleHotkeyLabel{
+                view_id='bottom_up',
+                key='CUSTOM_SHIFT_Z',
+                label='z-levels:',
+                options={{label='Top to bottom', value=false, pen=COLOR_GREEN},
+                        {label='Bottom to top', value=true}}},
+            widgets.TooltipLabel{
+                text_to_wrap='Order in which z-levels are replayed.',
                 show_tooltip=true}}},
         StartPosPanel{
             view_id='startpos_panel',
@@ -480,8 +490,9 @@ end
 function Blueprint:commit(pos)
     local mark = self.mark
     local width, height, depth = get_dims(mark, pos)
-    if depth > 1 then
-        -- when there are multiple levels, process them top to bottom
+    local bottom_up = self.subviews.bottom_up:getOptionValue()
+    if depth > 1 and not bottom_up then
+        -- a negative depth goes down from the cursor
         depth = -depth
     end
 
@@ -506,7 +517,7 @@ function Blueprint:commit(pos)
         end
     end
 
-    -- set cursor to top left corner of the *uppermost* z-level
+    -- set cursor to top left corner of the first z-level to process
     local bounds = self:get_bounds()
     if not bounds then
         dialogs.MessageBox{
@@ -517,7 +528,7 @@ function Blueprint:commit(pos)
     end
 
     table.insert(params, ('--cursor=%d,%d,%d')
-                         :format(bounds.x1, bounds.y1, bounds.z2))
+                         :format(bounds.x1, bounds.y1, bottom_up and bounds.z1 or bounds.z2))
 
     if self.subviews.engrave:getOptionValue() then
         table.insert(params, '--engrave')

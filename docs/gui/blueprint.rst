@@ -23,6 +23,10 @@ All parameters are optional, but, if specified, they will override the initial
 values set in the interface. See the `blueprint` documentation for information
 on the possible options.
 
+If you select more than one z-level, the blueprint starts at the top level and
+goes down when you play it back, no matter which corner you selected first. Set
+``z-levels`` to ``Bottom to top`` to start at the bottom level and go up instead.
+
 Examples
 --------
 
