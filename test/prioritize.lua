@@ -133,12 +133,12 @@ function test.boost_and_watch()
 end
 
 -- dig/smooth job types are on the denylist: current jobs still get boosted,
--- but no watch is registered and a warning is printed
+-- but no watch is registered and a warning is printed once
 function test.boost_and_watch_denylisted()
     expect.printerr_match({'Priortizing current jobs', 'smooth/engrave',
                            'overwhelm', 'mining'},
         function()
-            p.boost_and_watch({[DIG]={}}, {})
+            p.boost_and_watch({[DIG]={}, [df.job_type.DigChannel]={}}, {})
         end)
     expect.table_eq({}, mock_watched_job_matchers)
 end
@@ -559,6 +559,21 @@ function test.parse_commandline()
                     p.parse_commandline{'-r'})
     expect.table_eq({action=p.print_registry, job_matchers={}},
                     p.parse_commandline{'--registry'})
+end
+
+function test.parse_commandline_mining()
+    local mining = {}
+    for _,name in ipairs{'Dig', 'DigChannel', 'CarveRamp', 'CarveUpwardStaircase',
+                         'CarveDownwardStaircase', 'CarveUpDownStaircase'} do
+        mining[df.job_type[name]] = {}
+    end
+    expect.table_eq({action=p.boost, job_matchers=mining},
+                    p.parse_commandline{'mining'})
+    expect.table_eq({action=p.boost_and_watch, job_matchers=mining},
+                    p.parse_commandline{'-a', 'Mining', 'mining'})
+    mining[SUTURE] = {}
+    expect.table_eq({action=p.boost, job_matchers=mining},
+                    p.parse_commandline{'mining', 'Suture'})
 end
 
 local function selected_patches(sel)
