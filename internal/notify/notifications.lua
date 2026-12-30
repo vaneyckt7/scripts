@@ -291,22 +291,19 @@ local function get_breath()
     return get_max_breath() - dfhack.world.getAdventurer().counters.suffocation
 end
 
-local function get_bar(get_fn, get_max_fn, text, color)
+-- full_ch, empty_ch and small_ch are CP437 codes
+-- if small_ch is given, the last character of the filled part changes to it when that character is less than half full
+local function get_bar(get_fn, get_max_fn, text, color, full_ch, empty_ch, small_ch)
     if get_fn() < get_max_fn() then
         local label_text = {}
         table.insert(label_text, {text=text, pen=color, width=6})
 
         local bar_width = 16
-        local percentage = get_fn() / get_max_fn()
-        local barstop = math.floor((bar_width * percentage) + 0.5)
+        local filled = bar_width * get_fn() / get_max_fn()
+        local barstop = math.floor(filled + 0.5)
         for idx = 0, bar_width-1 do
-            local bar_color = color
-            local char = 219
-            if idx >= barstop then
-                -- offset it to the hollow graphic
-                bar_color = COLOR_DARKGRAY
-                char = 177
-            end
+            local char = idx < barstop and full_ch or idx < filled and small_ch or empty_ch
+            local bar_color = char == empty_ch and COLOR_DARKGRAY or color
             table.insert(label_text, {width=1, tile={ch=char, fg=bar_color}})
         end
         return label_text
@@ -834,7 +831,7 @@ NOTIFICATIONS_BY_IDX = {
         desc='Shows a suffocation bar when you are drowning or breathless.',
         default=true,
         critical=true,
-        adv_fn=curry(get_bar, get_breath, get_max_breath, "Air", COLOR_LIGHTCYAN),
+        adv_fn=curry(get_bar, get_breath, get_max_breath, "Air", COLOR_LIGHTCYAN, 9, 250, 248),
         on_click=nil,
     },
     {
@@ -842,7 +839,7 @@ NOTIFICATIONS_BY_IDX = {
         desc='Shows a bleeding bar when you are losing blood.',
         default=true,
         critical=true,
-        adv_fn=curry(get_bar, get_blood, get_max_blood, "Blood", COLOR_RED),
+        adv_fn=curry(get_bar, get_blood, get_max_blood, "Blood", COLOR_RED, 219, 177),
         on_click=nil,
     },
     {
