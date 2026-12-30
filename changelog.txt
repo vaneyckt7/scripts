@@ -103,6 +103,7 @@ Template for new versions:
 - `control-panel`: ``automilk`` now checks for animals to milk every 6 days instead of every 14, so they wait less once they are ready
 - `gui/create-item`, `modtools/create-item`: new ``--grown`` option marks the created items as grown, so wooden items do not offend elven traders
 - `gui/design`: the Diagonal shape now has a line thickness option, for diagonal paths wider than one tile
+- `unforbid`: renamed to `claim`. The old name still works.
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)

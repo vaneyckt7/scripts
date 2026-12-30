@@ -70,7 +70,7 @@ if command == "all" then
         count = count + 1
     end
 
-    print(("Forbade %s items, you can unforbid them by running `unforbid all`"):format(count))
+    print(("Forbade %s items, you can claim them by running `claim all -u -X`"):format(count))
 end
 
 if command == "unreachable" then
@@ -99,5 +99,5 @@ if command == "unreachable" then
         :: skipitem ::
     end
 
-    print(("Forbade %s items, you can unforbid them by running `unforbid all`"):format(count))
+    print(("Forbade %s items, you can claim them by running `claim all -u -X`"):format(count))
 end
