@@ -87,6 +87,9 @@ Template for new versions:
 - `modtools/reaction-trigger`: ``-clear -reactionName <name>`` now unregisters only the hooks of that reaction
 - `gui/blueprint`: new option to record z-levels from bottom to top, so the blueprint is played back upwards from the cursor
 
+## Documentation
+- `starvingdead`: say that only animated corpses and body parts decay, not other undead, such as intelligent undead living in your fort
+
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)
 - ``modtools/reaction-trigger-transition``: removed; it only helped mods move from ``autoSyndrome`` (removed in 2014) to `modtools/reaction-trigger`
