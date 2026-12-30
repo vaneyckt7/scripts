@@ -15,7 +15,10 @@ Usage
 ``repeat [--name <name>] --time <delay> [--timeUnits <units>] --command [ <command> ]``
     Register the given command to be run periodically.
 ``repeat --list``
-    Show the currently registered commands and their names.
+    Show the names of everything that is currently registered, each with its
+    delay and command, e.g. ``orders-sort (every 600 ticks: orders sort)``. Only
+    the name is shown for functions that other tools registered themselves, and
+    for commands that have no next run pending.
 ``repeat --cancel <name>``
     Unregister the given registered command.
 
