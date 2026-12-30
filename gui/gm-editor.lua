@@ -631,7 +631,7 @@ function GmEditorUi:getStringValue(trg, field)
     pcall(function()
         if obj._field == nil then return end
         local f = obj:_field(field)
-        if self.helpers and not obj._type._union then
+        if self.helpers and (obj == df.global or not obj._type._union) then
             if df.coord:is_instance(f) then
                 text=('(%d, %d, %d) %s'):format(f.x, f.y, f.z, text)
             elseif df.coord2d:is_instance(f) then
@@ -643,6 +643,9 @@ function GmEditorUi:getStringValue(trg, field)
         local enum = f._type
         if enum._kind=="enum-type" then
             text=text.." ("..tostring(enum[obj[field]])..")"
+        elseif (enum=="uint8_t" or enum=="int8_t") and obj[field]~=0 then
+            -- skips 0: a zero byte would cut off the rest of the text when it is drawn
+            text=('%s (%s)'):format(text, string.char(obj[field]%256))
         end
         -- this will throw for types that have no ref target; pcall will catch it, but make sure this bit stays
         -- at the end of the pcall function body

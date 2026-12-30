@@ -79,6 +79,7 @@ Template for new versions:
 
 ## Documentation
 - `armoks-blessing`: say that it affects only the citizens and residents of your fort, not every dwarf on the map
+- `gui/gm-editor`: show the matching tile character next to ``uint8_t`` and ``int8_t`` values
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)
