@@ -34,6 +34,7 @@ Template for new versions:
 - `exterminate`: new ``--percent`` option (and ``--thanos`` for 50 percent) to kill only a random share of the matching units
 - `gui/control-panel`: new options to run `autonick` and `remove-wear` every week
 - `remove-wear`: new ``--quiet`` option to not report how many items were affected
+- `autonick`: new ``--male``, ``--female``, ``--race``, and ``--file`` options, so different groups can get nicknames from different lists
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
