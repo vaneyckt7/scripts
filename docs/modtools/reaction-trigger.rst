@@ -10,6 +10,8 @@ it produced anything, once per completion.  Arguments::
 
     -clear
         unregister all reaction hooks
+        with -reactionName, but without -command or -syndrome, only unregister
+        the hooks of that reaction
     -reactionName name
         specify the name of the reaction
     -syndrome name
