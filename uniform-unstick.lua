@@ -43,9 +43,15 @@ local function get_squad_position(unit)
     end
 
     if squad.entity_id ~= df.global.plotinfo.group_id then
-        print("WARNING: Unit " .. dfhack.df2console(dfhack.units.getReadableName(unit)) .. " is a member of a squad from another site!" ..
+        -- fix/general-strike skips these too: mercenaries can have their own squad, generals lead a squad of the civilization
+        if not dfhack.units.isCitizen(unit, true) or
+            (unit.military.squad_position == 0 and squad.entity_id == df.global.plotinfo.civ_id)
+        then
+            return
+        end
+        print("WARNING: Unit " .. dfhack.df2console(dfhack.units.getReadableName(unit)) .. " is a member of a squad from elsewhere!" ..
             " This may be preventing them from doing any useful work." ..
-            " You can fix this by assigning them to a local squad and then unassigning them.")
+            " You can fix this by running \"fix/general-strike\".")
         print()
         return
     end
