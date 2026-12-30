@@ -65,6 +65,10 @@ add_editor(editor_prof.Editor_Prof)
 local editor_wounds = reqscript("internal/gm-unit/editor_wounds")
 add_editor(editor_wounds.Editor_Wounds)
 
+------- thoughts editor
+local editor_thoughts = reqscript("internal/gm-unit/editor_thoughts")
+add_editor(editor_thoughts.Editor_Thoughts)
+
 ------- attributes editor
 local editor_attrs = reqscript("internal/gm-unit/editor_attributes")
 add_editor(editor_attrs.Editor_Attrs)
