@@ -112,6 +112,7 @@ Template for new versions:
 - `unforbid`: renamed to `claim`. The old name still works.
 - `gui/design`: remember settings such as priority, auto-commit, line thickness, and spacing for the next time the tool is opened
 - `fix/general-strike`: citizens who still belong to a squad from elsewhere (migrants, or mercenaries who were granted citizenship) are now removed from that squad
+- `gui/liquids`, `modtools/spawn-liquid`: water placed on a dry floor, ramp, or stair now leaves mud, as flowing water does, so stone floors can be farmed
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)

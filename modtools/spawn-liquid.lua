@@ -2,6 +2,7 @@
 --@ module = true
 
 local argparse = require('argparse')
+local utils = require('utils')
 
 function resetTemperature(position)
   local map_block = dfhack.maps.getTileBlock(position)
@@ -17,12 +18,35 @@ function resetTemperature(position)
   end
 end
 
+local MUDLESS_MATERIALS = utils.invert{
+  df.tiletype_material.MAGMA,
+  df.tiletype_material.MUSHROOM,
+  df.tiletype_material.POOL,
+  df.tiletype_material.RIVER,
+  df.tiletype_material.ROOT,
+  df.tiletype_material.TREE,
+}
+
+-- DF adds this much mud, on these tiles only, each time water flows onto a dry tile
+local function addMud(position)
+  local attrs = df.tiletype.attrs[dfhack.maps.getTileType(position)]
+  if df.tiletype_shape.attrs[attrs.shape].walkable and not MUDLESS_MATERIALS[attrs.material] then
+    dfhack.maps.addMaterialSpatter(position, df.builtin_mats.MUD, -1, df.matter_state.Solid, 25)
+  end
+end
+
 function spawnLiquid(position, liquid_level, liquid_type)
   local map_block = dfhack.maps.getTileBlock(position)
   local tile = dfhack.maps.getTileFlags(position)
 
   if liquid_level == 0 then
     liquid_type = df.tile_liquid.Water
+  end
+
+  -- tile.liquid_type reads as a boolean; false is Water
+  local had_water = tile.flow_size > 0 and not tile.liquid_type
+  if liquid_type == df.tile_liquid.Water and liquid_level > 0 and not had_water then
+    addMud(position)
   end
 
   tile.flow_size = liquid_level or 3

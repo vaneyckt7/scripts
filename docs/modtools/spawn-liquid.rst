@@ -5,7 +5,8 @@ modtools/spawn-liquid
     :summary: Spawn a liquid at a given position.
     :tags: dev
 
-This script spawns liquid at the given coordinates.
+This script spawns liquid at the given coordinates. Water spawned on a dry floor,
+ramp, or stair leaves mud, as flowing water does.
 
 Usage
 -----
