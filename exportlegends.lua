@@ -1053,9 +1053,11 @@ local function export_more_legends_xml()
                     if v > -1 then
                         file:write("\t\t<race>"..escape_xml(dfhack.df2utf(world.raws.creatures.all[v].name[0])).."</race>\n")
                     end
-                elseif k == "caste" then
-                    if v > -1 then
-                        file:write("\t\t<caste>"..(world.raws.creatures.all[event.race].caste[v].caste_id):lower().."</caste>\n")
+                elseif k:endswith("caste") then
+                    -- the caste number only has a meaning together with its race: slayer_caste goes with slayer_race
+                    local caste = dfhack.units.getCasteRaw(event[k:gsub("caste$", "race")], v)
+                    if caste then
+                        file:write("\t\t<"..k..">"..caste.caste_id:lower().."</"..k..">\n")
                     end
                 elseif k == "interaction" and df.history_event_hf_does_interactionst:is_instance(event) then
                     if #world.raws.interactions.all[v].sources > 0 then
