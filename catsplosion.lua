@@ -1,4 +1,44 @@
+--@module = true
+
+local utils = require('utils')
+
 local world = df.global.world
+
+local TICKS_PER_DAY = 1200
+local TICKS_PER_YEAR = 403200
+ADVENTURE_TICKS_PER_TICK = 144
+
+-- When the mother is off the map, DF ignores the timer. Once a day, at about tick 410 of 1200, it goes through that day's
+-- births list instead and runs the births that match the due date on the mother's historical figure. A birth on the map
+-- does not take her off the list, so a mother who gives birth and leaves the map before that tick gives birth again.
+-- ticks: calendar ticks until the birth. If that is a day or more, the birth moves to just after DF has read the list of
+-- its day, so that she gives birth exactly once, on or off the map.
+function set_pregnancy_timer(unit, ticks)
+    if ticks >= TICKS_PER_DAY then
+        ticks = ticks + 411 - (df.global.cur_year_tick + ticks) % TICKS_PER_DAY
+    end
+    -- in adventure mode the timer counts adventure ticks
+    -- shortcut: DF does not convert the timer when the player changes mode, so set it again after a change
+    unit.pregnancy_timer = dfhack.world.isAdventureMode() and ticks * ADVENTURE_TICKS_PER_TICK or ticks
+    local hf = df.historical_figure.find(unit.hist_figure_id)
+    if not hf then return end
+    hf.info = hf.info or df.historical_figure_info:new()
+    if not hf.info.wounds then
+        hf.info.wounds = df.body_profilest:new()
+        hf.info.wounds.status:resize(#dfhack.units.getCasteRaw(hf.race, hf.caste).body_info.body_parts)
+    end
+    local due = df.global.cur_year_tick + ticks
+    hf.info.wounds.childbirth_year = df.global.cur_year + due // TICKS_PER_YEAR
+    hf.info.wounds.childbirth_tick = due % TICKS_PER_YEAR
+    local births = world.daily_events.births[hf.info.wounds.childbirth_tick // TICKS_PER_DAY]
+    if hf.nemesis_id >= 0 and not utils.linear_index(births, hf.nemesis_id) then
+        births:insert('#', hf.nemesis_id)
+    end
+end
+
+if dfhack_flags.module then
+    return
+end
 
 if not dfhack.isWorldLoaded() then
     qerror('World not loaded.')
@@ -61,14 +101,14 @@ for id in pairs(creatures) do
     total = total + #female_list
     for _, female in pairs(female_list) do
         if female.pregnancy_timer ~= 0 then
-            female.pregnancy_timer = math.random(1, 100)
+            set_pregnancy_timer(female, math.random(1, 100))
             total_changed = total_changed + 1
         elseif not female.pregnancy_genes then
             local preg = df.unit_genes:new()
             preg.appearance:assign(female.appearance.genes.appearance)
             preg.colors:assign(female.appearance.genes.colors)
             female.pregnancy_genes = preg
-            female.pregnancy_timer = math.random(1, 100)
+            set_pregnancy_timer(female, math.random(1, 100))
             female.pregnancy_caste = female.caste  -- To handle female only species
             total_created = total_created + 1
         end
