@@ -5,9 +5,17 @@ starvingdead
     :summary: Prevent infinite accumulation of roaming undead.
     :tags: fort fps gameplay units
 
-With this tool running, all undead that have been on the map for one month
+With this tool running, all animated corpses and body parts on the map
 gradually decay, losing strength, speed, and toughness. After six months,
 they collapse upon themselves, never to be reanimated.
+
+It does not matter who raised them. The time counts from when they appeared
+on the map, even if the tool was not running yet.
+
+Other undead are left alone, whether they are friendly or hostile, such as
+intelligent undead (even if they live in your fort), mummies, vampires, and
+living creatures that evil weather or a necromancer turned into zombies,
+thralls, husks, or ghouls.
 
 Strength lost is proportional to the time until death, all units will have
 roughly 10% of each of their attributes' values when they succumb to decay.
@@ -42,4 +50,4 @@ Options
 ``--decay-rate <days>``
     Specify how often, in days, undead should lose strength.
 ``--death-threshold <months>``
-    How many months should undead lose strength for before being removed.
+    How many months undead can be on the map before being removed.
