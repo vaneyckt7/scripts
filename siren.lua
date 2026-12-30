@@ -1,6 +1,6 @@
--- Wakes up the sleeping, ends parties
+-- Wakes up the sleeping
 
-local utils = require('utils')
+local addEmotionToUnit = reqscript('add-thought').addEmotionToUnit
 
 local args = {...}
 local burrows = {} --as:df.burrow[]
@@ -32,20 +32,6 @@ function is_in_burrows(pos)
     end
 end
 
-function add_thought(unit, emotion, thought)
-    unit.status.current_soul.personality.emotions:insert('#', { new = true,
-    type = emotion,
-    unk2=1,
-    strength=1,
-    thought=thought,
-    subthought=0,
-    severity=0,
-    flags={},
-    unk7=0,
-    year=df.global.cur_year,
-    year_tick=df.global.cur_year_tick})
-end
-
 function wake_unit(unit)
     local job = unit.job.current_job
     if not job or job.job_type ~= df.job_type.Sleep then
@@ -54,9 +40,9 @@ function wake_unit(unit)
 
     if job.completion_timer > 0 then
         unit.counters.unconscious = 0
-        add_thought(unit, df.emotion_type.Grouchiness, df.unit_thought_type.Drowsy)
+        addEmotionToUnit(unit, df.unit_thought_type.Drowsy, df.emotion_type.GROUCHINESS, 0, 1, 0)
     elseif job.completion_timer < 0 then
-        add_thought(unit, df.emotion_type.Grumpiness, df.unit_thought_type.Drowsy)
+        addEmotionToUnit(unit, df.unit_thought_type.Drowsy, df.emotion_type.GRUMPINESS, 0, 1, 0)
     end
 
     job.pos:assign(unit.pos)
@@ -84,20 +70,9 @@ for _,v in ipairs(dfhack.units.getCitizens()) do
     local x,y,z = dfhack.units.getPosition(v)
     if x and is_in_burrows(xyz2pos(x,y,z)) then
         if not in_siege and v.military.squad_id < 0 then
-            add_thought(v, df.emotion_type.Nervousness, df.unit_thought_type.LackProtection)
+            addEmotionToUnit(v, df.unit_thought_type.LackProtection, df.emotion_type.NERVOUSNESS, 0, 1, 0)
         end
         wake_unit(v)
-    end
-end
-
--- Stop parties
-for _,v in ipairs(df.global.plotinfo.parties) do
-    local pos = utils.getBuildingCenter(v.location)
-    if is_in_burrows(pos) then
-        v.timer = 0
-        for _, u in ipairs(v.units) do
-            add_thought(u, df.emotion_type.Grumpiness, df.unit_thought_type.Drowsy)
-        end
     end
 end
 

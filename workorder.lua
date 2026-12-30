@@ -389,8 +389,6 @@ function create_orders(orders, quiet)
                 condition.condition = ensure_df_id(df.workquota_order_condition_type, it2["condition"])
                                     or qerror ( "Invalid order condition type for manager order: " .. it2["condition"] )
 
-                -- condition.unk_1
-
                 order.order_conditions:insert('#', condition)
                 end)
             end
