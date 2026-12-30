@@ -30,6 +30,7 @@ Template for new versions:
 - `siren`: (reinstated) wake up sleeping units, in the whole fort or only in the given burrows
 - `save-output`: save the output of any DFHack command to a text file, for example to export a tool's settings
 - `bedrooms`: create a bedroom zone for each bed that isn't in a zone yet, including beds that are not built yet
+- `unpossess`: turn possessed strange moods into secretive moods, so the dwarf gains skill from making the artifact
 
 ## New Features
 - `control-panel`: `bedrooms` and `burial` can now be run automatically every day, and `burial` has a ``--quiet`` option

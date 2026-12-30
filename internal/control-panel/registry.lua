@@ -170,6 +170,10 @@ COMMANDS_BY_IDX = {
         params={'--time', '7', '--timeUnits', 'days', '--command', '[', 'remove-wear', 'all', '-q', ']'}},
     {command='starvingdead', group='gameplay', mode='enable'},
     {command='timestream', group='gameplay', mode='enable'},
+    -- an artifact takes 500 ticks of work, which take at least 85 frames even with the fastest timestream setting
+    {command='unpossess', group='gameplay', mode='repeat',
+        desc='Turn possessed moods into secretive moods so the dwarf gains skill from making the artifact.',
+        params={'--time', '79', '--timeUnits', 'ticks', '--command', '[', 'unpossess', ']'}},
     {command='work-now', group='gameplay', mode='enable'},
 }
 
