@@ -36,15 +36,30 @@ Editing and running commands
 ----------------------------
 
 Enter the command you want to run by typing its name. If you want to start over,
-:kbd:`Ctrl`:kbd:`X` will clear the line. When you are happy with the command,
+:kbd:`Ctrl`:kbd:`U` will clear the line. When you are happy with the command,
 hit :kbd:`Enter` or click on the ``run`` button to run it. Any output from the
 command will appear in the lower panel after you run it. If you want to run the
 command but close the dialog immediately so you can get back to the game, hold
-down the :kbd:`Shift` key and click on the ``run`` button instead. The dialog
-also closes automatically if you run a command that brings up a new GUI screen.
-In any case, the command output will also be written to the DFHack terminal
-console (the separate window that comes up when you start DF) if you need to
-find it later.
+down the :kbd:`Shift` key while you click on the ``run`` button or hit
+:kbd:`Enter`. The dialog also closes automatically if you run a command that
+brings up a new GUI screen. In any case, the command output will also be written
+to the DFHack terminal console (the separate window that comes up when you start
+DF) if you need to find it later.
+
+You can edit the command line with the mouse and these keys:
+
+- Click: move the cursor. Drag to select text, double-click to select a word, or
+  triple-click to select the whole line.
+- :kbd:`Left` and :kbd:`Right`: move the cursor one character
+- :kbd:`Ctrl`:kbd:`Left` and :kbd:`Ctrl`:kbd:`Right`: move the cursor one word
+- :kbd:`Home` and :kbd:`End`: move the cursor to the start or end of the line
+- :kbd:`Ctrl`:kbd:`A`: select the whole line
+- :kbd:`Ctrl`:kbd:`C`, :kbd:`Ctrl`:kbd:`X`, and :kbd:`Ctrl`:kbd:`V`: copy, cut,
+  and paste. If no text is selected, copy and cut act on the whole line.
+- :kbd:`Ctrl`:kbd:`W`: delete the word before the cursor
+- :kbd:`Ctrl`:kbd:`K`: delete from the cursor to the end of the line
+- :kbd:`Ctrl`:kbd:`U`: delete the whole line
+- :kbd:`Ctrl`:kbd:`Z` and :kbd:`Ctrl`:kbd:`Y`: undo and redo
 
 If the game was unpaused when you started `gui/launcher`, you can toggle pause
 by hit the spacebar once or twice. If you are already typing a command, the
@@ -65,7 +80,7 @@ Autocomplete
 
 As you type, autocomplete options for DFHack commands appear in the right
 column. You can restrict which commands are shown in the autocomplete list by
-setting the tag filter with :kbd:`Ctrl`:kbd:`W` or by clicking on the ``Tags``
+setting the tag filter with :kbd:`Ctrl`:kbd:`F` or by clicking on the ``Tags``
 button. If the first word of what you've typed matches a valid command, then the
 autocomplete options switch to showing commands that have similar functionality
 to the one that you've typed. Click on an autocomplete list option to select it
