@@ -213,7 +213,7 @@ function GmEditorUi:verifyStack()
         )
         if not status then
             failure = true
-            last_good_level = i - 1
+            last_good_level = i
             break
         end
         if self.stack[i+1] and not self.stack[i+1] == next_by_ref then
@@ -223,7 +223,11 @@ function GmEditorUi:verifyStack()
         ::continue::
     end
     if failure then
+        local depth = #self.stack
         self.stack = {table.unpack(self.stack, 1, last_good_level)}
+        if #self.stack < depth then
+            self.subviews.filter_input:setText(self:currentTarget().filter) --restore filter
+        end
         return false
     end
     return true
@@ -266,11 +270,8 @@ end
 function GmEditorUi:find_id(force_dialog)
     local key = tostring(self:getSelectedKey())
     local id = tonumber(self:getSelectedValue())
-    local field = self:getSelectedField()
-    local ref_target = nil
-    if field and field.ref_target then
-        ref_target = field.ref_target
-    end
+    if not id then return end
+    local ref_target = self:getSelectedRefTarget()
     if ref_target and not force_dialog then
         local obj
         if not ref_target.find then
@@ -295,7 +296,6 @@ function GmEditorUi:find_id(force_dialog)
         end
         return
     end
-    if not id then return end
     local raw_message
     local search_key = key
     if ref_target then
@@ -369,15 +369,19 @@ function GmEditorUi:getSelectedKey()
     return self:currentTarget().keys[self.subviews.list_main:getSelected()]
 end
 function GmEditorUi:getSelectedValue()
-    return self:currentTarget().target[self:getSelectedKey()]
+    return safe_index(self:currentTarget().target, self:getSelectedKey())
 end
-function GmEditorUi:getSelectedField()
-    local ok, ret = pcall(function()
-        return self:currentTarget().target:_field(self:getSelectedKey())
+function GmEditorUi:getSelectedRefTarget()
+    local target = self:currentTarget().target
+    local parent = self.stack[#self.stack - 1]
+    -- these reads throw for Lua tables and for fields that cannot have a ref-target
+    local ok, ref_target = pcall(function()
+        if target._kind ~= 'container' then return target:_field(self:getSelectedKey()).ref_target end
+        -- the ref-target of a vector's elements is only readable from the struct that holds the vector
+        local key = parent.keys[parent.selected]
+        if parent.target[key] == target then return parent.target._type._fields[key].ref_target end
     end)
-    if ok then
-        return ret
-    end
+    return ok and ref_target or nil
 end
 function GmEditorUi:currentTarget()
     return self.stack[#self.stack]
@@ -439,9 +443,11 @@ function GmEditorUi:openOffseted(index,choice)
 end
 function GmEditorUi:locate(t)
     if getmetatable(t) == 'coord' then return t end
-    if df.unit:is_instance(t) then return xyz2pos(dfhack.units.getPosition(t)) end
-    if df.item:is_instance(t) then return xyz2pos(dfhack.items.getPosition(t)) end
-    if df.building:is_instance(t) then return xyz2pos(t.centerx, t.centery, t.z) end
+    if df.isvalid(t) == 'ref' then -- is_instance throws for Lua tables and pens
+        if df.unit:is_instance(t) then return xyz2pos(dfhack.units.getPosition(t)) end
+        if df.item:is_instance(t) then return xyz2pos(dfhack.items.getPosition(t)) end
+        if df.building:is_instance(t) then return xyz2pos(t.centerx, t.centery, t.z) end
+    end
     -- anything else - look for pos or x/y/z fields
     local ok, pos = pcall(function() return t.pos end)
     if getmetatable(pos) == 'coord' then return pos end
@@ -454,7 +460,7 @@ function GmEditorUi:locate(t)
     if type(y)~='number' then ok, y = pcall(function() return t.y1 end) end
     ok, z = pcall(function() return t.z end)
     if type(x)=='number' and type(y)=='number' and type(z)=='number' then
-        return xyz2pos(x,y,z)
+        return xyz2pos(math.floor(x), math.floor(y), math.floor(z)) -- Lua tables can hold fractions
     end
     return nil
 end
@@ -478,6 +484,8 @@ function GmEditorUi:editSelectedRaw(index,choice)
     self:editSelected(index, choice, {raw=true})
 end
 function GmEditorUi:editSelected(index,_,opts)
+    if not index then return end -- the list shows no rows
+    self:currentTarget().selected = index -- verifyStack checks this row
     if not self:verifyStack() then
         self:updateTarget()
         return
@@ -626,7 +634,7 @@ end
 function GmEditorUi:getStringValue(trg, field)
     local obj = trg.target
 
-    local text=tostring(obj[field])
+    local text=tostring(safe_index(obj, field)) -- the field may be a removed element
     pcall(function()
         if obj._field == nil then return end
         local f = obj:_field(field)
@@ -666,7 +674,7 @@ function GmEditorUi:updateTitles()
     save_config({read_only = self.read_only})
 end
 function GmEditorUi:updateTarget(preserve_pos,reindex)
-    self:verifyStack()
+    reindex = not self:verifyStack() or reindex
     local trg=self:currentTarget()
     if not trg then return end
     local filter=self.subviews.filter_input.text:lower()

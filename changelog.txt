@@ -43,6 +43,7 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `gui/gm-editor`: looking up an ID no longer errors when a vector is selected, the list is empty, or the selected element was removed, and uses the vector's ref-target when one of its elements is selected; moving the map to the target's location no longer errors in the last two cases or when the target is a Lua table; a list now stays open when its selected element is removed, and pressing Enter in a list that shows no rows no longer errors
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
