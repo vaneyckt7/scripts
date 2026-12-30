@@ -7,8 +7,8 @@ gui/design
     :tags: fort design productivity interface map
 
 This tool provides a point and click interface to make designating shapes
-and patterns easier. Supports both digging designations and placing
-constructions.
+and patterns easier. Supports digging, smoothing, engraving, chopping trees,
+gathering plants, and placing constructions.
 
 Usage
 -----

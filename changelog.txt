@@ -46,6 +46,7 @@ Template for new versions:
 - `repeat`: new ``--initialDelay`` option to wait before running the command for the first time
 - `sync-windmills`: new ``--wave`` option makes waves travel with the wind across your windmills
 - `gui/liquids`: new ``Mud`` brush to place mud on floors, ramps, and stairs, or remove it
+- `gui/design`: designate trees for chopping and plants for gathering
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -73,6 +74,10 @@ Template for new versions:
 - `quickfort`: touching 1x1 buildings in ``#build`` blueprints, like track stops or levers, no longer get each other's names, routes, and other properties
 - `gui/create-item`, `modtools/create-item`: ``--pos`` now also works for stackable items like drinks and meat
 - `gui/liquids`: switching to the river brush in ``Add`` or ``Clean`` mode no longer shows a different mode than the one it uses
+- `quickfort`: chop designations now get the requested priority and marker mode when the blueprint covers only part of a tree
+- `quickfort`: chop designations now ignore branches, like the game does, so trees that stand outside of the blueprint are not felled
+- `quickfort`: removing designations (``x``) now also cancels the jobs that are already waiting on those tiles, and also works on tiles under furniture
+- `quickfort`: designating trees, plants, ramp removal, or items no longer changes the priority or cancels the dig job of tiles that have nothing of that kind
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone

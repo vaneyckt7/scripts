@@ -302,7 +302,7 @@ end
 Design = defclass(Design, widgets.Window)
 Design.ATTRS {
     frame_title = 'Design',
-    frame={w=40, h=48, r=2, t=18},
+    frame={w=44, h=48, r=2, t=18},
     resizable=true,
     autoarrange_subviews=true,
     autoarrange_gap=1,
@@ -365,6 +365,8 @@ function Design:init()
         {label='Stairs', value=make_mode_option('i', 'dig', '>', '<', COLOR_GRAY, COLOR_GRAY, 8, 22, 12)},
         {label='Ramp', value=make_mode_option('r', 'dig', 30, 30, COLOR_GRAY, COLOR_GRAY, 0, 25, 4)},
         {label='Channel', value=make_mode_option('h', 'dig', 31, 31, COLOR_GRAY, COLOR_GRAY, 8, 25, 12)},
+        {label='Chop Trees', value=make_mode_option('t', 'dig', '/', 6, COLOR_DARKGRAY, COLOR_GREEN, 0, 52, 4)},
+        {label='Gather Plants', value=make_mode_option('p', 'dig', '"', '"', COLOR_GREEN, COLOR_GREEN, 8, 52, 12)},
         {label='Smooth', value=make_mode_option('s', 'dig', 177, 219, COLOR_GRAY, COLOR_WHITE, 0, 55, 4)},
         {label='Engrave', value=make_mode_option('e', 'dig', 219, 1, COLOR_GRAY, {fg=COLOR_WHITE, bg=COLOR_GRAY}, 0, 58, 4)},
         -- TODO: get matching selected version of erase icon
