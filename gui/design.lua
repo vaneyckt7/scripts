@@ -208,6 +208,9 @@ local BUTTON_PEN_LEFT = to_pen{fg=COLOR_CYAN, tile=curry(textures.tp_control_pan
 local HELP_PEN_CENTER = to_pen{tile=curry(textures.tp_control_panel, 9) or nil, ch=string.byte('?')}
 local BUTTON_PEN_RIGHT = to_pen{fg=COLOR_CYAN, tile=curry(textures.tp_control_panel, 8) or nil, ch=string.byte(']')}
 
+-- Index of the shape to select when the tool opens
+last_shape_idx = last_shape_idx or 1
+
 -- Debug window
 
 SHOW_DEBUG_WINDOW = SHOW_DEBUG_WINDOW or false
@@ -507,7 +510,9 @@ function Design:init()
             key_back='CUSTOM_SHIFT_Z',
             label='Shape:',
             options=shape_options,
+            initial_option=last_shape_idx,
             on_change=function(shape, prev_shape)
+                last_shape_idx = self.subviews.shape.option_idx
                 self.needs_update = true
                 if shape.max_points ~= prev_shape.max_points then
                     self:reset()
