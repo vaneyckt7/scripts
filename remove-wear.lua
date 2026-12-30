@@ -1,10 +1,21 @@
 -- Reset items in your fort to 0 wear
 -- original author: Laggy, edited by expwnent
 
-local args = {...}
+local args = {}
+local help, quiet = false, false
 local count = 0
 
-if not args[1] or args[1] == 'help' or args[1] == '-h' or args[1] == '--help' then
+for _, arg in ipairs{...} do
+    if arg == '-q' or arg == '--quiet' then
+        quiet = true
+    elseif arg == '-h' or arg == '--help' then
+        help = true
+    else
+        table.insert(args, arg)
+    end
+end
+
+if help or not args[1] or args[1] == 'help' then
     print(dfhack.script_help())
     return
 elseif args[1] == 'all' or args[1] == '-all' then
@@ -31,4 +42,6 @@ else
     end
 end
 
-print('remove-wear: removed wear from '..tostring(count)..' items')
+if not quiet then
+    print('remove-wear: removed wear from '..tostring(count)..' items')
+end
