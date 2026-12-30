@@ -57,6 +57,7 @@ Template for new versions:
 - `caravan`: ``caravan list`` now shows whether a caravan at the depot is still unloading or ready to trade
 - `repeat`: ``repeat --list`` now also shows the delay and the command of each registered command
 - `gui/design`: opens with the shape you last selected instead of always with Rectangle
+- `gui/notify`: the adventure mode suffocation bar is now drawn with bubbles instead of solid blocks
 
 ## Removed
 
