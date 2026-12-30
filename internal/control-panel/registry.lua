@@ -29,7 +29,7 @@ COMMANDS_BY_IDX = {
         desc='Automatically assign labors. Runs in the mode selected on the work details screen or with the mode command (legacy autolabor, modern labormanager, or starvation-only monitor).'},
     {command='automilk', help_command='workorder', group='automation', mode='repeat',
         desc='Automatically milk creatures that are ready for milking.',
-        params={'--time', '14', '--timeUnits', 'days', '--command', '[', 'workorder', '"{\\"job\\":\\"MilkCreature\\",\\"item_conditions\\":[{\\"condition\\":\\"AtLeast\\",\\"value\\":2,\\"flags\\":[\\"empty\\"],\\"item_type\\":\\"BUCKET\\"}]}"', ']'}},
+        params={'--time', '6', '--timeUnits', 'days', '--command', '[', 'workorder', '"{\\"job\\":\\"MilkCreature\\",\\"item_conditions\\":[{\\"condition\\":\\"AtLeast\\",\\"value\\":2,\\"flags\\":[\\"empty\\"],\\"item_type\\":\\"BUCKET\\"}]}"', ']'}},
     {command='autonestbox', group='automation', mode='enable'},
     {command='autonick', group='automation', mode='repeat',
         desc='Give every citizen and resident without a nickname a unique one from dfhack-config/autonick.txt.',

@@ -44,7 +44,7 @@ Examples
     will be determined by which workshop ends up picking up the job.
 ``repeat --name autoShearCreature --time 14 --timeUnits days --command [ workorder ShearCreature ]``
     Automatically shear any pets that are ready to be sheared.
-``repeat --name autoMilkCreature --time 14 --timeUnits days --command [ workorder "{\"job\":\"MilkCreature\",\"item_conditions\":[{\"condition\":\"AtLeast\",\"value\":5,\"flags\":[\"empty\"],\"item_type\":\"BUCKET\"}]}" ]``
+``repeat --name autoMilkCreature --time 6 --timeUnits days --command [ workorder "{\"job\":\"MilkCreature\",\"item_conditions\":[{\"condition\":\"AtLeast\",\"value\":5,\"flags\":[\"empty\"],\"item_type\":\"BUCKET\"}]}" ]``
     Automatically milk any pets that are ready to be milked (but only if there
     are at least 5 empty buckets available to receive the milk).
 ``workorder "{\"job\":\"EncrustWithGems\",\"item_category\":[\"finished_goods\"],\"amount_total\":5}"``
