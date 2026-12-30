@@ -64,6 +64,7 @@ Template for new versions:
 
 ## Documentation
 - `gui/civ-alert`: describe how animals and pastures are affected by a civilian alert
+- `necronomicon`: other scripts can now use its functions via ``reqscript('necronomicon')``
 
 ## Removed
 

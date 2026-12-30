@@ -1,4 +1,5 @@
 -- lists books that contain secrets of life and death.
+--@ module = true
 
 local argparse = require("argparse")
 
@@ -40,16 +41,24 @@ function get_item_artifact(item)
     end
 end
 
-function print_interactions(interactions)
+function get_interaction_names(interactions)
+    local names = {}
     for _, interaction in ipairs(interactions) do
         -- Search interaction.str for the tag [CDI:ADV_NAME:<string>]
         -- for example: [CDI:ADV_NAME:Raise fetid corpse]
         for _, str in ipairs(interaction.str) do
             local _, e = string.find(str.value, "ADV_NAME")
             if e then
-                print("    " .. string.sub(str.value, e + 2, #str.value - 1))
+                table.insert(names, string.sub(str.value, e + 2, #str.value - 1))
             end
         end
+    end
+    return names
+end
+
+function print_interactions(interactions)
+    for _, name in ipairs(get_interaction_names(interactions)) do
+        print("    " .. name)
     end
 end
 
@@ -105,6 +114,10 @@ function necronomicon_world(include_slabs)
             end
         end
     end
+end
+
+if dfhack_flags.module then
+    return
 end
 
 local help = false
