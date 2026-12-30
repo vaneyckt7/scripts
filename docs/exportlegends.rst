@@ -28,6 +28,11 @@ To use:
 You can also generate just the extended data export by manually running the
 ``exportlegends`` command while legends mode is open.
 
+In ``legends_plus.xml``, each historical figure has one ``<orientation>`` tag for
+each of these that applies: ``romance_male``, ``marry_male``,
+``romance_female``, ``marry_female``, or ``indeterminate``. A figure with none of
+these has no ``<orientation>`` tag.
+
 In addition to ``legends_plus.xml``, ``exportlegends`` recreates the companion
 files that Classic Dwarf Fortress produced with its "Export Map/Gen
 Information" action:

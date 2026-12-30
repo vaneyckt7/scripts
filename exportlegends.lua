@@ -599,10 +599,16 @@ local function export_more_legends_xml()
     end))
 
     table.insert(chunks, make_chunk('historical_figures', world.history.figures, function(vector)
+    -- pairs() on the flags would also visit the 27 bits without a name, for every figure
+    local orientations = {'indeterminate', 'romance_male', 'marry_male', 'romance_female', 'marry_female'}
     for hfK, hfV in progress_ipairs(vector, 'historical figures') do
         file:write("\t<historical_figure>\n")
         file:write("\t\t<id>"..hfV.id.."</id>\n")
         file:write("\t\t<sex>"..hfV.sex.."</sex>\n")
+        local orientation_flags = hfV.orientation_flags
+        for _, flag in ipairs(orientations) do
+            if orientation_flags[flag] then file:write("\t\t<orientation>"..flag.."</orientation>\n") end
+        end
         if hfV.race >= 0 then file:write("\t\t<race>"..escape_xml(dfhack.df2utf(df.creature_raw.find(hfV.race).name[0])).."</race>\n") end
         file:write("\t</historical_figure>\n")
     end
