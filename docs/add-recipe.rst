@@ -3,7 +3,7 @@ add-recipe
 
 .. dfhack-tool::
     :summary: Add crafting recipes to a civ.
-    :tags: adventure fort gameplay
+    :tags: fort gameplay
 
 Civilizations pick randomly from a pool of possible recipes, which means, for
 example, not all civs get high boots. This script can help fix that. Only
