@@ -61,6 +61,9 @@ Template for new versions:
 - `fix/blood-del`: also stop caravans from bringing barrels of venom
 - `exportlegends`: include the sexual orientation of historical figures in ``legends_plus.xml``
 
+## Documentation
+- `gui/civ-alert`: describe how animals and pastures are affected by a civilian alert
+
 ## Removed
 
 # 53.18-r1

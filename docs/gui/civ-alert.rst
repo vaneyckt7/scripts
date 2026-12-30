@@ -43,6 +43,18 @@ remember to turn the civ alert off again by clicking the button. Otherwise,
 your units will continue to be confined to their burrow and may eventually
 become unhappy or starve.
 
+Animals and pastures
+--------------------
+
+Your fort's animals respond to the civ alert too. Animals that are not in a
+pasture will go to the burrow along with your civilians. Animals that are in
+their assigned pasture will stay there. If the pasture is outside of the burrow,
+they will not graze until the alert is over, and grazers can starve during a
+long alert. If the pasture is safe, add it to the burrow so they can keep
+grazing, but keep in mind that civilians can then go there too. Otherwise,
+unassign the animals from the pasture so they come inside, but grazers still
+need grass in the burrow.
+
 Overlay
 -------
 
