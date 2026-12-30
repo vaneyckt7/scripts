@@ -692,17 +692,24 @@ function Quickfort:onRenderFrame(dc, rect)
         self.dirty = false
     end
 
-    local tiles = self.saved_preview.tiles
-    if not tiles[cursor.z] then return end
+    local preview = self.saved_preview
 
     local function get_overlay_pen(pos)
-        if same_xyz(pos, self.saved_cursor) then return CURSOR_PEN end
-        local preview_tile = quickfort_preview.get_preview_tile(tiles, pos)
+        local preview_tile = quickfort_preview.get_preview_tile(preview.tiles, pos)
         if preview_tile == nil then return end
         return preview_tile and GOOD_PEN or BAD_PEN
     end
 
-    guidm.renderMapOverlay(get_overlay_pen, self.saved_preview.bounds[cursor.z])
+    local bounds = preview.bounds[cursor.z]
+    if bounds then guidm.renderMapOverlay(get_overlay_pen, bounds) end
+
+    -- flash the anchor so the preview of its own tile can be seen too. in ASCII mode, the whole overlay is hidden half of
+    -- the time, so the anchor must flash faster than that. the anchor can be outside of the bounds of the blueprint tiles.
+    if self.mode ~= 'notes' and gui.blink_visible(250) then
+        local anchor = self.saved_cursor
+        guidm.renderMapOverlay(function(pos) return same_xyz(pos, anchor) and CURSOR_PEN end,
+                               gui.mkdims_wh(anchor.x, anchor.y, 1, 1))
+    end
 end
 
 function Quickfort:onInput(keys)
