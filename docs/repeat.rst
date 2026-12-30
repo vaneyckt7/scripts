@@ -12,8 +12,9 @@ called every once in a while but don't want to have to remember to run yourself.
 Usage
 -----
 
-``repeat [--name <name>] --time <delay> [--timeUnits <units>] --command [ <command> ]``
-    Register the given command to be run periodically.
+``repeat [--name <name>] --time <delay> [--timeUnits <units>] [--initialDelay <delay>] --command [ <command> ]``
+    Register the given command to be run periodically. The first run is
+    immediate unless ``--initialDelay`` is given.
 ``repeat --list``
     Show the names of everything that is currently registered, each with its
     delay and command, e.g. ``orders-sort (every 600 ticks: orders sort)``. Only
@@ -29,6 +30,9 @@ Examples
     Sort your manager workorders every 600 ticks (about half a day).
 ``repeat --time 10 --timeUnits days --command [ warn-starving ]``
     Check for starving dwarves and pets every 10 game days.
+``repeat --time 1 --timeUnits months --initialDelay 1 --command [ cleanowned scattered ]``
+    Confiscate and dump scattered owned items every month, starting a month from
+    now.
 ``repeat --cancel warn-starving``
     Unregister the warn-starving command registered above.
 
@@ -49,6 +53,13 @@ Options
     ``frames`` (raw FPS), ``ticks`` (unpaused game frames), or the in-world time
     measurements of ``days``, ``months``, or ``years``. If not specified,
     ``ticks`` is the default.
+``--initialDelay <delay>``
+    Sets how long to wait before the command is run for the first time, in the
+    same units as ``--time``. It must be a non-negative integer. If not
+    specified, it is ``0``: the command is run immediately. A world must be
+    loaded to use this option, unless the units are ``frames``.
+    The wait starts over each time the command is registered, so a command in
+    ``onMapLoad.init`` waits the full delay again every time you load a fort.
 ``--command [ ... ]``
     The ``...`` specifies the command to be run, just as you would write it on
     the commandline. Note that the command must be enclosed in square brackets.
