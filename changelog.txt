@@ -58,6 +58,7 @@ Template for new versions:
 - `repeat`: ``repeat --list`` now also shows the delay and the command of each registered command
 - `gui/design`: opens with the shape you last selected instead of always with Rectangle
 - `gui/notify`: the adventure mode suffocation bar is now drawn with bubbles instead of solid blocks
+- `fix/blood-del`: also stop caravans from bringing barrels of venom
 
 ## Removed
 

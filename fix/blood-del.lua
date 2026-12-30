@@ -1,63 +1,34 @@
--- Stop traders bringing blood, ichor, or goo
+-- Stop traders bringing blood, ichor, goo, sweat, tears, or venom
 --author Urist Da Vinci; edited by expwnent, scamtank
+--@ module = true
 
-local my_entity=df.historical_entity.find(df.global.plotinfo.civ_id)
-local k=0
-local v=1
+local utils = require('utils')
+
+-- giant cave spider venom has the material id POISON
+local UNUSABLE_IDS = utils.invert{'BLOOD', 'ICHOR', 'GOO', 'SWEAT', 'TEARS', 'VENOM', 'POISON'}
+
+-- returns the number of removed extracts
+function remove_unusable_extracts(extracts)
+    local count = 0
+    for i = #extracts.mat_index - 1, 0, -1 do
+        local mat = dfhack.matinfo.decode(extracts.mat_type[i], extracts.mat_index[i])
+        -- extracts without a material are "LIQUID" barrels
+        if not mat or UNUSABLE_IDS[mat.material.id] then
+            extracts.mat_type:erase(i)
+            extracts.mat_index:erase(i)
+            count = count + 1
+        end
+    end
+    return count
+end
+
+if dfhack_flags.module then
+    return
+end
+
 local count = 0
-
-for x,y in pairs(df.global.world.entities.all) do
- my_entity=y
- k=0
- while k < #my_entity.resources.misc_mat.extracts.mat_index do
-  v=my_entity.resources.misc_mat.extracts.mat_type[k]
-  local mat=dfhack.matinfo.decode(v,my_entity.resources.misc_mat.extracts.mat_index[k])
-  if (mat==nil) then
-   --LIQUID barrels
-   my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-   my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-   k=k-1
-   count=count+1
-  else
-   if(mat.material.id=="BLOOD") then
-    my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-    my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-    k=k-1
-    count=count+1
-   end
-   if(mat.material.id=="ICHOR") then
-    my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-    my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-    k=k-1
-    count=count+1
-   end
-   if(mat.material.id=="GOO") then
-    my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-    my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-    k=k-1
-    count=count+1
-   end
-   if(mat.material.id=="SWEAT") then
-    my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-    my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-    k=k-1
-    count=count+1
-   end
-   if(mat.material.id=="TEARS") then
-    my_entity.resources.misc_mat.extracts.mat_type:erase(k)
-    my_entity.resources.misc_mat.extracts.mat_index:erase(k)
-    k=k-1
-    count=count+1
-   end
-   --VENOM
-   --POISON
-   --FLUID
-   --MILK
-   --EXTRACT
-
-  end
-  k=k+1
- end
+for _, entity in ipairs(df.global.world.entities.all) do
+    count = count + remove_unusable_extracts(entity.resources.misc_mat.extracts)
 end
 
 if count > 0 then
