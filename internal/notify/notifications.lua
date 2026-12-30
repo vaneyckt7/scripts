@@ -64,7 +64,7 @@ local function for_agitated_creature(fn, reverse)
     end, fn, reverse)
 end
 
-local function for_invader(fn, reverse)
+function for_invader(fn, reverse)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
