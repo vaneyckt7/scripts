@@ -66,6 +66,9 @@ Template for new versions:
 - `gui/civ-alert`: describe how animals and pastures are affected by a civilian alert
 - `necronomicon`: other scripts can now use its functions via ``reqscript('necronomicon')``
 
+## Documentation
+- `armoks-blessing`: say that it affects only the citizens and residents of your fort, not every dwarf on the map
+
 ## Removed
 
 # 53.18-r1
