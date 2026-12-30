@@ -196,6 +196,10 @@ if args.help then
 end
 
 if args.clear then
+ if args.reactionName and not args.command and not args.syndrome then
+  reactionHooks[args.reactionName] = nil
+  return
+ end
  reactionHooks = {}
 end
 
