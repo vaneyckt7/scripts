@@ -90,6 +90,7 @@ Template for new versions:
 
 ## Documentation
 - `starvingdead`: say that only animated corpses and body parts decay, not other undead, such as intelligent undead living in your fort
+- `gui/quickfort`: the blue anchor marker now flashes so you can see whether the blueprint tile under it is valid, and is also shown when the blueprint has no tile there
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)

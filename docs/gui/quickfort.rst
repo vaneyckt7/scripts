@@ -6,10 +6,12 @@ gui/quickfort
     :tags: fort design productivity buildings map stockpile
 
 This is the graphical interface for the `quickfort` script. Once you load a
-blueprint, you will see a highlight over the tiles that will be modified. You
-can use the mouse cursor to reposition the blueprint and the hotkeys to
-rotate and repeat the blueprint up or down z-levels. Once you are satisfied,
-click the mouse or hit :kbd:`Enter` to apply the blueprint to the map.
+blueprint, you will see a highlight over the tiles that will be modified. A
+flashing blue marker shows the anchor tile, which is where the blueprint's start
+position will be placed. You can use the mouse cursor to reposition the
+blueprint and the hotkeys to rotate and repeat the blueprint up or down
+z-levels. Once you are satisfied, click the mouse or hit :kbd:`Enter` to apply
+the blueprint to the map.
 
 You can apply the blueprint as many times as you wish to different spots on the
 map. If a blueprint that you designated was only partially applied (due to job
