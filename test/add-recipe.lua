@@ -40,13 +40,18 @@ function test.single_adds_training_pick_to_diggers()
     end)
 end
 
--- like a mod that lists a pick as a weapon in the civ's raws
+-- like a mod that lists a pick as a weapon, not as a digging tool, in the civ's raws
 function test.single_adds_pick_listed_as_weapon_to_weapons()
-    local weapon_id = df.historical_entity.find(df.global.plotinfo.civ_id).entity_raw.equipment.weapon_id
-    local _, pick = utils.linear_index(itemdefs.weapons, 'ITEM_WEAPON_PICK_GREAT', 'id')
-    dfhack.with_finalize(function() weapon_id:erase(#weapon_id-1) end, function()
-        weapon_id:insert('#', pick.subtype)
-        check_single_adds_once('weapon_type', 'WEAPON', itemdefs.weapons, 'ITEM_WEAPON_PICK_GREAT')
+    local equipment = df.historical_entity.find(df.global.plotinfo.civ_id).entity_raw.equipment
+    local saved_digger_id, saved_weapon_id = utils.clone(equipment.digger_id), utils.clone(equipment.weapon_id)
+    local _, pick = utils.linear_index(itemdefs.weapons, 'ITEM_WEAPON_PICK', 'id')
+    dfhack.with_finalize(function()
+        equipment.digger_id:assign(saved_digger_id)
+        equipment.weapon_id:assign(saved_weapon_id)
+    end, function()
+        equipment.digger_id:resize(0)
+        equipment.weapon_id:insert('#', pick.subtype)
+        check_single_adds_once('weapon_type', 'WEAPON', itemdefs.weapons, 'ITEM_WEAPON_PICK')
     end)
 end
 
