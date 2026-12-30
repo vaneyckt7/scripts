@@ -1,4 +1,5 @@
--- Interface for spawning liquids on tiles.
+-- Interface for spawning liquids and mud on tiles.
+--@ module = true
 
 local liquids = reqscript('modtools/spawn-liquid')
 local gui = require('gui')
@@ -22,7 +23,11 @@ local SpawnLiquidCursor = {
     [df.tile_liquid.Water] = dfhack.screen.findGraphicsTile('MINING_INDICATORS', 0, 0),
     [df.tile_liquid.Magma] = dfhack.screen.findGraphicsTile('MINING_INDICATORS', 1, 0),
     [df.tiletype.RiverSource] = dfhack.screen.findGraphicsTile('LIQUIDS', 0, 0),
+    [df.builtin_mats.MUD] = dfhack.screen.findGraphicsTile('CURSORS', 0, 0),
 }
+
+-- DF adds this much mud each time water flows onto a dry floor
+local MUD_AMOUNT = 25
 
 SpawnLiquid = defclass(SpawnLiquid, widgets.Window)
 SpawnLiquid.ATTRS {
@@ -48,12 +53,14 @@ function SpawnLiquid:init()
             auto_width = true,
             key = 'KEYBOARD_CURSOR_LEFT',
             on_activate = self:callback('decreaseLiquidLevel'),
+            visible = self:callback('usesLevel'),
             disabled = function() return self.level == 1 end
         },
         widgets.Label{
             frame = { l = 0, b = 1, w = 1},
             text_pen=COLOR_LIGHTGREEN,
             text=string.char(27),
+            visible = self:callback('usesLevel'),
         },
         widgets.HotkeyLabel{
             frame = { l = 19, b = 1},
@@ -61,14 +68,17 @@ function SpawnLiquid:init()
             auto_width = true,
             key = 'KEYBOARD_CURSOR_RIGHT',
             on_activate = self:callback('increaseLiquidLevel'),
+            visible = self:callback('usesLevel'),
             disabled = function() return self.level == 7 end
         },
         widgets.Label{
             frame = { l = 19, b = 1, w = 1},
             text_pen=COLOR_LIGHTGREEN,
             text=string.char(26),
+            visible = self:callback('usesLevel'),
         },
         widgets.CycleHotkeyLabel{
+            view_id = 'brush',
             frame = {l = 0, b = 2},
             label = 'Brush:',
             auto_width = true,
@@ -77,11 +87,13 @@ function SpawnLiquid:init()
                 { label = "Water", value = df.tile_liquid.Water, pen = COLOR_CYAN },
                 { label = "Magma", value = df.tile_liquid.Magma, pen = COLOR_RED },
                 { label = "River", value = df.tiletype.RiverSource, pen = COLOR_BLUE },
+                { label = "Mud", value = df.builtin_mats.MUD, pen = COLOR_BROWN },
             },
             initial_option = df.tile_liquid.Water,
             on_change = function(new, _)
                 self.type = new
                 self.tile = SpawnLiquidCursor[new]
+                self.mode = self.subviews[self:hasAllModes() and 'mode1' or 'mode2']:getOptionValue()
             end,
         },
         widgets.CycleHotkeyLabel{
@@ -112,9 +124,9 @@ function SpawnLiquid:init()
             initial_option = SpawnLiquidMode.SET,
             on_change = function(new, _)
                 self.mode = new
-                self.subviews.mode2:setOption(new)
+                self.subviews.mode2:setOption(new == SpawnLiquidMode.REMOVE and new or SpawnLiquidMode.SET)
             end,
-            visible = function() return self.type ~= df.tiletype.RiverSource end
+            visible = self:callback('hasAllModes')
         },
         widgets.CycleHotkeyLabel{
             view_id = 'mode2',
@@ -130,13 +142,26 @@ function SpawnLiquid:init()
                 self.mode = new
                 self.subviews.mode1:setOption(new)
             end,
-            visible = function() return self.type == df.tiletype.RiverSource end
+            visible = function() return not self:hasAllModes() end
         },
     }
 end
 
+-- River sources and mud can only be set or removed
+function SpawnLiquid:hasAllModes()
+    return self.type == df.tile_liquid.Water or self.type == df.tile_liquid.Magma
+end
+
+function SpawnLiquid:usesLevel()
+    return self.type ~= df.builtin_mats.MUD
+end
+
 -- TODO: More reactive label dependant on options selected.
 function SpawnLiquid:getLabel()
+    if self.type == df.builtin_mats.MUD then
+        return ('Click on a tile to %s mud'):format(self.mode == SpawnLiquidMode.REMOVE and 'remove' or 'place')
+    end
+
     return ([[Click on a tile to spawn a %s/7 level of %s]]):format(
         self.level,
         self.type == 0 and "Water" or self.type == 1 and "Magma" or "River"
@@ -169,6 +194,24 @@ local function isFlowPassable(pos)
     return tt and tile and df.tiletype_shape.attrs[df.tiletype.attrs[tt].shape].passable_flow
 end
 
+local function clearMud(pos)
+    for _, bev in ipairs(dfhack.maps.getTileBlock(pos).block_events) do
+        if bev:getType() == df.block_square_event_type.material_spatter and
+            bev.mat_type == df.builtin_mats.MUD and bev.mat_state == df.matter_state.Solid
+        then
+            bev.amount[pos.x % 16][pos.y % 16] = 0
+        end
+    end
+end
+
+local function placeMud(pos)
+    if df.tiletype_shape.attrs[df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape].walkable then
+        -- dragging paints the same tile every frame, so the mud must not add up
+        clearMud(pos)
+        dfhack.maps.addMaterialSpatter(pos, df.builtin_mats.MUD, -1, df.matter_state.Solid, MUD_AMOUNT)
+    end
+end
+
 function SpawnLiquid:spawn(pos)
     if not dfhack.maps.isValidTilePos(pos) or not dfhack.maps.isTileVisible(pos) or not isFlowPassable(pos) then
         return
@@ -176,7 +219,14 @@ function SpawnLiquid:spawn(pos)
 
     local map_block = dfhack.maps.getTileBlock(pos)
 
-    if self.mode == SpawnLiquidMode.CLEAN then
+    if self.type == df.builtin_mats.MUD then
+        if self.mode ~= SpawnLiquidMode.REMOVE then
+            placeMud(pos)
+        elseif not df.building_farmplotst:is_instance(dfhack.buildings.findAtTile(pos)) then
+            -- a farm plot on stone needs its mud
+            clearMud(pos)
+        end
+    elseif self.mode == SpawnLiquidMode.CLEAN then
         local tile = dfhack.maps.getTileFlags(pos)
 
         tile.water_salt = false
@@ -204,7 +254,9 @@ function SpawnLiquid:spawn(pos)
 end
 
 function SpawnLiquid:getPen()
-    return self.type == df.tile_liquid.Water and COLOR_BLUE or COLOR_RED, "X", self.tile
+    local color = self.type == df.tile_liquid.Water and COLOR_BLUE or
+        self.type == df.builtin_mats.MUD and COLOR_BROWN or COLOR_RED
+    return color, "X", self.tile
 end
 
 function SpawnLiquid:getBounds(start_position, end_position)
@@ -293,6 +345,10 @@ end
 
 function SpawnLiquidScreen:onDismiss()
     view = nil
+end
+
+if dfhack_flags.module then
+    return
 end
 
 if not dfhack.isMapLoaded() then

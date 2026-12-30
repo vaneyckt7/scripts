@@ -44,6 +44,7 @@ Template for new versions:
 - `control-panel`: `unforbid` can now run once a day when there are no invaders on the map (off by default)
 - `repeat`: new ``--initialDelay`` option to wait before running the command for the first time
 - `sync-windmills`: new ``--wave`` option makes waves travel with the wind across your windmills
+- `gui/liquids`: new ``Mud`` brush to place mud on floors, ramps, and stairs, or remove it
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -70,6 +71,7 @@ Template for new versions:
 - `gui/autochop`: the burrow list no longer scrolls back to the selected burrow when the data refreshes (about every 10 seconds) or the window is moved, resized, or minimized
 - `quickfort`: touching 1x1 buildings in ``#build`` blueprints, like track stops or levers, no longer get each other's names, routes, and other properties
 - `gui/create-item`, `modtools/create-item`: ``--pos`` now also works for stackable items like drinks and meat
+- `gui/liquids`: switching to the river brush in ``Add`` or ``Clean`` mode no longer shows a different mode than the one it uses
 
 ## Misc Improvements
 - `burial`: coffins that are marked for removal no longer get a tomb zone
