@@ -79,6 +79,7 @@ Template for new versions:
 
 ## Removed
 - ``twaterlvl``: in fortress mode the game now shows liquid depth as numbers with its own key (``f`` by default)
+- ``modtools/reaction-trigger-transition``: removed; it only helped mods move from ``autoSyndrome`` (removed in 2014) to `modtools/reaction-trigger`
 
 # 53.18-r1
 
