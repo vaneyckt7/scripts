@@ -43,6 +43,7 @@ Template for new versions:
 - `unforbid`: new ``--no-siege`` option does nothing while there are invaders on the map
 - `control-panel`: `unforbid` can now run once a day when there are no invaders on the map (off by default)
 - `repeat`: new ``--initialDelay`` option to wait before running the command for the first time
+- `sync-windmills`: new ``--wave`` option makes waves travel with the wind across your windmills
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
