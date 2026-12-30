@@ -15,6 +15,10 @@ Right clicking when viewing the structure you started with will exit the tool.
 Hold down :kbd:`Shift` and right click to exit, even if you are inspecting a
 substructure, no matter how deep.
 
+Numbers other than 0 that are one byte in size (``uint8_t`` and ``int8_t``) are
+followed by the character that DF draws for that number, since many of these
+fields are map or creature tiles.
+
 If you just want to browse without fear of accidentally changing anything, hit
 :kbd:`Ctrl`:kbd:`D` to toggle read-only mode.
 
