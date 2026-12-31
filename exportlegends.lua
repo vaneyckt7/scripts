@@ -121,6 +121,42 @@ local function printifvalue (file, indentation, tag, value)
     end
 end
 
+-- circumstance_id is one number: the circumstance type says what it refers to
+local function write_circumstance(file, type, circumstance_id)
+    if type == df.unit_thought_type.None then return end
+    file:write("\t\t<circumstance>\n")
+    file:write("\t\t\t<type>"..df_enums.unit_thought_type[type]:lower().."</type>\n")
+    if type == df.unit_thought_type.Death then
+        printifvalue(file, 3, "death", circumstance_id.Death)
+    elseif type == df.unit_thought_type.Prayer then
+        printifvalue(file, 3, "prayer", circumstance_id.Prayer)
+    elseif type == df.unit_thought_type.DreamAbout then
+        printifvalue(file, 3, "dream_about", circumstance_id.DreamAbout)
+    elseif type == df.unit_thought_type.Defeated then
+        printifvalue(file, 3, "defeated", circumstance_id.Defeated)
+    elseif type == df.unit_thought_type.Murdered then
+        printifvalue(file, 3, "murdered", circumstance_id.Murdered)
+    elseif type == df.unit_thought_type.HistEventCollection then
+        printifvalue(file, 3, "hist_event_collection", circumstance_id.HistEventCollection)
+    elseif type == df.unit_thought_type.Abducted then
+        printifvalue(file, 3, "after_abducting", circumstance_id.AfterAbducting)
+    end
+    file:write("\t\t</circumstance>\n")
+end
+
+function write_relationship_supplement(file, supplement)
+    file:write("\t<historical_event_relationship_supplement>\n")
+    file:write("\t\t<event>"..supplement.event.."</event>\n")
+    write_circumstance(file, supplement.circumstance, supplement.circumstance_id)
+    if supplement.circumstance == df.unit_thought_type.SiteLecture or supplement.circumstance == df.unit_thought_type.SitePerformance then
+        -- the union has no field for the site ID of these two types, but all its fields share the same memory
+        printifvalue(file, 2, "site", supplement.circumstance_id.Death)
+    end
+    -- external viewers read the reason as a number
+    file:write("\t\t<reason>"..supplement.reason.."</reason>\n")
+    file:write("\t</historical_event_relationship_supplement>\n")
+end
+
 local world = df.global.world
 
 local function creature_name(race)
@@ -887,26 +923,7 @@ local function export_more_legends_xml()
                         df.history_event_entity_dissolvedst:is_instance(event) or
                         df.history_event_item_stolenst:is_instance(event) or
                         df.history_event_artifact_createdst:is_instance(event)) and k == "circumstance" then
-                    if event.circumstance.type ~= df.unit_thought_type.None then
-                        file:write("\t\t<circumstance>\n")
-                        file:write("\t\t\t<type>"..df_enums.unit_thought_type[event.circumstance.type]:lower().."</type>\n")
-                        if event.circumstance.type == df.unit_thought_type.Death then
-                            printifvalue (file, 3, "death", event.circumstance.data.Death)
-                        elseif event.circumstance.type == df.unit_thought_type.Prayer then
-                            printifvalue (file, 3, "prayer", event.circumstance.data.Prayer)
-                        elseif event.circumstance.type == df.unit_thought_type.DreamAbout then
-                            printifvalue (file, 3, "dream_about", event.circumstance.data.DreamAbout)
-                        elseif event.circumstance.type == df.unit_thought_type.Defeated then
-                            printifvalue (file, 3, "defeated", event.circumstance.data.Defeated)
-                        elseif event.circumstance.type == df.unit_thought_type.Murdered then
-                            printifvalue (file, 3, "murdered", event.circumstance.data.Murdered)
-                        elseif event.circumstance.type == df.unit_thought_type.HistEventCollection then
-                            file:write("\t\t\t<hist_event_collection>"..event.circumstance.data.HistEventCollection.."</hist_event_collection>\n")
-                        elseif event.circumstance.type == df.unit_thought_type.AfterAbducting then
-                            printifvalue (file, 3, "after_abducting", event.circumstance.data.AfterAbducting)
-                        end
-                        file:write("\t\t</circumstance>\n")
-                    end
+                    write_circumstance(file, event.circumstance.type, event.circumstance.data)
                 elseif (df.history_event_artifact_possessedst:is_instance(event) or
                         df.history_event_poetic_form_createdst:is_instance(event) or
                         df.history_event_musical_form_createdst:is_instance(event) or
@@ -1184,12 +1201,7 @@ local function export_more_legends_xml()
 
     table.insert(chunks, make_chunk('historical_event_relationship_supplements', world.history.relationship_event_supplements, function(vector)
     for ID, event in progress_ipairs(vector, 'historical event relationship supplements') do
-        file:write("\t<historical_event_relationship_supplement>\n")
-        file:write("\t\t<event>"..event.event.."</event>\n")
-        file:write("\t\t<occasion_type>"..event.circumstance.."</occasion_type>\n")
-        file:write("\t\t<site>"..event.circumstance_id.Death.."</site>\n") -- FIXME: Death has been chosen arbitrarily here
-        file:write("\t\t<reason>"..event.reason.."</reason>\n")
-        file:write("\t</historical_event_relationship_supplement>\n")
+        write_relationship_supplement(file, event)
     end
     end))
 

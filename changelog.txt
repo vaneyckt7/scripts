@@ -58,6 +58,8 @@ Template for new versions:
 - `emigration`: dwarves and nobles who cannot walk off the map no longer emigrate, which left them stuck and going insane in the fort; dwarves only join merchants they can walk to
 - `embark-anyone`: refuse to run unless the "Choose origin civilization" menu is open, because adding a civ with that menu closed was reported to crash the game
 - `fix/loyaltycascade`: also stops fort animals that joined the fighting, instead of leaving them to fight on after the citizens stop
+- `exportlegends`: ``historical_event_relationship_supplement`` elements now have a ``circumstance`` element like other events instead of the numeric ``occasion_type``, and a ``site`` only for lectures and performances
+- `exportlegends`: include the ID of the abducted historical figure in ``circumstance`` elements of type ``abducted``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
