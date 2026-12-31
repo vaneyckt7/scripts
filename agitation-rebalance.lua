@@ -59,6 +59,11 @@ local vanilla_presets = {
     },
 }
 
+local TICKS_PER_DAY = 1200
+local TICKS_PER_MONTH = 28 * TICKS_PER_DAY
+local TICKS_PER_SEASON = 3 * TICKS_PER_MONTH
+local TICKS_PER_YEAR = 4 * TICKS_PER_SEASON
+
 local function get_default_state()
     return {
         enabled=false,
@@ -183,7 +188,16 @@ local function is_cavern_invader(unit)
     return invasion and
         invasion.origin_master_army_controller_id == -1 and
         not unit.flags1.caged and
+        not unit.flags1.chained and
+        -- a captive that is led out of its cage is neither caged nor chained
+        unit.relationship_ids.Dragger == -1 and
         not dfhack.units.isTame(unit)
+end
+
+local function vaporize_invader(unit)
+    exterminate.killUnit(unit, exterminate.killMethod.DISINTEGRATE)
+    num_cavern_invaders = num_cavern_invaders - 1
+    inc_stat('invaders_vaporized')
 end
 
 local function on_cavern_invader_over_max()
@@ -194,9 +208,7 @@ local function on_cavern_invader_over_max()
         if not is_cavern_invader(unit) or not is_unkilled(unit) then
             goto continue
         end
-        exterminate.killUnit(unit, exterminate.killMethod.DISINTEGRATE)
-        num_cavern_invaders = num_cavern_invaders - 1
-        inc_stat('invaders_vaporized')
+        vaporize_invader(unit)
         if num_cavern_invaders <= custom_difficulty.cavern_dweller_max_attackers then
             break
         end
@@ -263,9 +275,24 @@ local function check_new_unit(unit_id)
     end
 end
 
+local function arrived_over_a_season_ago(unit)
+    local invasion = df.invasion_info.find(unit.invasion_id)
+    -- created_season_count counts from the start of the year, like cur_year_tick
+    local age = (df.global.cur_year - invasion.created_year) * TICKS_PER_YEAR +
+        df.global.cur_year_tick - invasion.created_season_count
+    -- created_year is -1 if the game did not record when the invasion arrived
+    return invasion.created_year ~= -1 and age > TICKS_PER_SEASON
+end
+
 local function cull_invaders()
-    if not state.features.cap_invaders then return end
-    if get_num_cavern_invaders() > custom_difficulty.cavern_dweller_max_attackers then
+    if not state.features.cap_invaders or get_num_cavern_invaders() == 0 then return end
+    for _, unit in ipairs(get_cavern_invaders()) do
+        if arrived_over_a_season_ago(unit) then
+            vaporize_invader(unit)
+        end
+    end
+    persist_state()
+    if num_cavern_invaders > custom_difficulty.cavern_dweller_max_attackers then
         on_cavern_invader_over_max()
     end
 end
@@ -331,10 +358,6 @@ local function do_preset(preset_name)
     utils.assign(custom_difficulty, preset)
     print('agitation-rebalance: preset applied: ' .. preset_name)
 end
-
-local TICKS_PER_DAY = 1200
-local TICKS_PER_MONTH = 28 * TICKS_PER_DAY
-local TICKS_PER_SEASON = 3 * TICKS_PER_MONTH
 
 local function seasons_cleaning()
     if not state.enabled then return end

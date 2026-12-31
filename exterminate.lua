@@ -104,8 +104,11 @@ end
 
 local function destroyInventory(unit)
     for index = #unit.inventory-1, 0, -1 do
-        local item = unit.inventory[index].item
-        dfhack.items.remove(item)
+        local inv_item = unit.inventory[index]
+        -- weapons stuck in the unit can belong to the fort
+        if inv_item.mode ~= df.inv_item_role_type.StuckIn then
+            dfhack.items.remove(inv_item.item)
+        end
     end
 end
 
