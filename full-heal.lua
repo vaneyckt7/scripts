@@ -54,6 +54,14 @@ function heal(unit, resurrect, keep_corpse)
                 addResurrectionEvent(hf.id)
             end
 
+            -- else the game still reports the unit as missing or found dead, also for an earlier death
+            for _, incident in ipairs(df.global.world.incidents.all) do
+                if incident.victim == unit.id and incident.type == df.incident_type.Death then
+                    incident.flags.announced_missing = true
+                    incident.flags.discovered = true
+                end
+            end
+
             if dfhack.world.isFortressMode() and dfhack.units.isOwnCiv(unit) then
                 unit.flags2.resident = false -- appears to be set to true for dead citizens in a reclaimed fortress, which causes them to be marked as hostile when resurrected
 
