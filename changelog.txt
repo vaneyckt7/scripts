@@ -33,6 +33,7 @@ Template for new versions:
 - `gui/sitemap`: filter the list of creatures by civilization, religion, guild, or other group
 - `quickfort`: new ``auto`` marker (``ma`` in blueprints) for ``#dig`` blueprints that designates tiles for automatic mining, so miners follow the vein
 - `gui/quickfort`: new "Auto dig" toggle in the marker options
+- `deathcause`: new ``--discover`` option makes the game treat the death as discovered, so a memorial slab states the cause of death instead of "went missing"
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
