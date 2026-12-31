@@ -64,6 +64,7 @@ Template for new versions:
 - `quickfort`: generated orders for traction benches now wait until the tables, mechanisms, and ropes or chains they need are in stock
 - `gui/mass-remove`: new ``Protect masterwork`` option to keep masterwork furniture and constructions with masterwork engravings
 - `flashstep`: bring your companions and pets along when your adventurer teleports
+- `caravan`: the move goods and trade dialogs have a new ``[details]`` button that shows the full list of items banned by, or at risk of, export mandates
 
 ## Removed
 

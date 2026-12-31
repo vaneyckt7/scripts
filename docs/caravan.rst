@@ -87,6 +87,11 @@ still be brought to the depot so you can trade the ethical items within those
 bins. Please use the DFHack enhanced trade screen for the actual barter to
 ensure the unethical items are not actually selected for sale.
 
+Items that are banned by export mandates, or that your nobles might ban because
+they like them, are filtered out by default too. If the lists of those items are
+cut off, click ``[details]`` (or hit ``Shift-m``) to see all of them. The DFHack
+trade dialog has the same button in the filters on its fort goods tab.
+
 **caravan.movegoods_hider**
 
 This overlay simply hides the vanilla "Move trade goods" button, so if you

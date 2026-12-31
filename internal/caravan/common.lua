@@ -398,7 +398,21 @@ end
 
 local function make_item_description(item_type, subtype)
     local itemdef = dfhack.items.getSubtypeDef(item_type, subtype)
-    return itemdef and string.lower(itemdef.name) or to_item_type_str(item_type)
+    if not itemdef then return (to_item_type_str(item_type)) end
+    -- some itemdefs, like those of toys, have no adjective field
+    local ok, adjective = pcall(function() return itemdef.adjective end)
+    return string.lower(ok and adjective ~= '' and adjective..' '..itemdef.name or itemdef.name)
+end
+
+local function get_item_descriptions(items)
+    local strs = {}
+    for item_type, subtypes in pairs(items) do
+        for subtype in pairs(subtypes) do
+            -- several subtypes can have the same name, which is listed only once
+            utils.insert_sorted(strs, make_item_description(item_type, subtype))
+        end
+    end
+    return strs
 end
 
 local function get_banned_token(banned_items)
@@ -409,17 +423,21 @@ local function get_banned_token(banned_items)
             pen=COLOR_GREY,
         }
     end
-    local strs = {}
-    for item_type, subtypes in pairs(banned_items) do
-        for subtype in pairs(subtypes) do
-            table.insert(strs, make_item_description(item_type, subtype))
-        end
-    end
     return {
         gap=2,
-        text=table.concat(strs, ', '),
+        -- names can contain commas, like "large, serrated disc"
+        text=table.concat(get_item_descriptions(banned_items), '; '),
         pen=COLOR_LIGHTRED,
     }
+end
+
+local function show_mandate_items(banned_items, risky_items)
+    local function to_lines(items)
+        return next(items) and '  '..table.concat(get_item_descriptions(items), '\n  ') or '  None'
+    end
+    dialogs.showMessage('Banned and risky items',
+        'Banned by export mandates:\n'..to_lines(banned_items)..
+        '\n\nAdditional items at risk of mandates:\n'..to_lines(risky_items))
 end
 
 local function show_export_agreements(export_agreements)
@@ -428,7 +446,7 @@ local function show_export_agreements(export_agreements)
         for idx, price in ipairs(agreement.price) do
             local desc = make_item_description(agreement.items.item_type[idx], agreement.items.item_subtype[idx])
             local percent = (price * 100) // 128
-            table.insert(strs, ('%20s %d%%'):format(desc..':', percent))
+            table.insert(strs, ('%21s %d%%'):format(desc..':', percent))
         end
     end
     dialogs.showMessage('Price agreement for exported items', table.concat(strs, '\n'))
@@ -585,11 +603,19 @@ function get_info_widgets(self, export_agreements, strict_ethical_bins_default, 
                 widgets.Label{
                     frame={t=0, l=0},
                     text={
-                        'Items banned by export mandates:', NEWLINE,
+                        'Banned by export mandates:', NEWLINE,
                         get_banned_token(self.banned_items), NEWLINE,
                         'Additional items at risk of mandates:', NEWLINE,
                         get_banned_token(self.risky_items),
                     },
+                },
+                widgets.HotkeyLabel{
+                    frame={t=0, l=28},
+                    key='CUSTOM_SHIFT_M',
+                    label='[details]',
+                    text_pen=COLOR_LIGHTRED,
+                    on_activate=function() show_mandate_items(self.banned_items, self.risky_items) end,
+                    visible=(next(self.banned_items) or next(self.risky_items)) ~= nil,
                 },
                 widgets.CycleHotkeyLabel{
                     view_id='banned',
