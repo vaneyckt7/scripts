@@ -11,6 +11,11 @@ can use the mouse cursor to reposition the blueprint and the hotkeys to
 rotate and repeat the blueprint up or down z-levels. Once you are satisfied,
 click the mouse or hit :kbd:`Enter` to apply the blueprint to the map.
 
+The panel shows the total dimensions of the blueprint (width x height x number
+of z-levels), including repetitions and transformations. Yellow markers show the
+corners of that area on every z-level that the blueprint spans, except where a
+blueprint tile is already highlighted.
+
 You can apply the blueprint as many times as you wish to different spots on the
 map. If a blueprint that you designated was only partially applied (due to job
 cancellations, incomplete dig area, or any other reason) you can apply the
