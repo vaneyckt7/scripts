@@ -1,4 +1,5 @@
 -- lists books that contain secrets of life and death.
+--@ module = true
 
 local argparse = require("argparse")
 
@@ -105,6 +106,10 @@ function necronomicon_world(include_slabs)
             end
         end
     end
+end
+
+if dfhack_flags.module then
+    return
 end
 
 local help = false
