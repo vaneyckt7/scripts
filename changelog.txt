@@ -27,6 +27,7 @@ Template for new versions:
 # Future
 
 ## New Tools
+- `split-stack`: split the selected stack of items into smaller stacks, by size or by number of stacks
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
