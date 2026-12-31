@@ -15,4 +15,5 @@ Usage
 ``fillneeds --unit <id>``
     Make the specified unit focused and unstressed.
 ``fillneeds --all``
-    Make all citizens and residents focused and unstressed.
+    Make all citizens and residents focused and unstressed. This includes the
+    fort's tame creatures that can learn, like gremlins.
