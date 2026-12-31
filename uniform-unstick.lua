@@ -298,6 +298,74 @@ local function do_drop(item_list, printed)
     end
 end
 
+-- Finds items that the fort has marked as assigned although no squad of the fort has them.
+-- The game never assigns such items again until they are moved back to the unassigned items.
+-- @param free boolean move the items back, or give them to the soldier whose uniform asks for exactly that item
+function check_unclaimed_items(free)
+    local claimed = {} -- set of item ids
+    local exact_slots = {} -- item ids mapped to the empty uniform slot that asks for exactly that item
+    local function claim(item_ids)
+        for _, item_id in ipairs(item_ids) do
+            claimed[item_id] = true
+        end
+    end
+    for _, squad in ipairs(df.global.world.squads.all) do
+        -- the game gives no items to squads of other sites
+        if squad.entity_id ~= df.global.plotinfo.group_id then goto continue end
+        claim(squad.ammo.train_weapon_free)
+        claim(squad.ammo.train_weapon_inuse)
+        for _, squad_position in ipairs(squad.positions) do
+            local equipment = squad_position.equipment
+            claim(equipment.assigned_items)
+            claim({equipment.quiver, equipment.backpack, equipment.flask})
+            for _, uniform_slot_specs in ipairs(equipment.uniform) do
+                for _, uniform_spec in ipairs(uniform_slot_specs) do
+                    claim(uniform_spec.assigned)
+                    if squad_position.occupant ~= -1 and #uniform_spec.assigned == 0 then
+                        exact_slots[uniform_spec.item] = {equipment=equipment, spec=uniform_spec}
+                    end
+                end
+            end
+        end
+        ::continue::
+    end
+
+    local count = 0
+    local fort_equipment = df.global.plotinfo.equipment
+    for item_type, assigned in ipairs(fort_equipment.items_assigned) do
+        -- ammo is assigned to squads and hunters, not to squad positions
+        if item_type == df.item_type.AMMO then goto continue end
+        for i=#assigned-1,0,-1 do
+            local item = df.item.find(assigned[i])
+            if item and not claimed[item.id] then
+                count = count + 1
+                if free then
+                    local slot = exact_slots[item.id]
+                    if slot then
+                        -- the game does not fill such a slot by itself
+                        utils.insert_sorted(slot.equipment.assigned_items, item.id)
+                        slot.spec.assigned:insert('#', item.id)
+                    else
+                        assigned:erase(i)
+                        utils.insert_sorted(fort_equipment.items_unassigned[item_type], item.id)
+                    end
+                    local holder = dfhack.items.getHolderUnit(item)
+                    if holder then
+                        -- makes the holder drop the item if it is not part of their uniform
+                        holder.uniform.pickup_flags.update = true
+                    end
+                end
+            end
+        end
+        ::continue::
+    end
+
+    if count > 0 then
+        print(("%d item(s) marked as assigned, but not part of any uniform%s"):format(count, free and "; freeing" or ""))
+        print()
+    end
+end
+
 local function main(args)
     args = utils.processArgs(args, validArgs)
 
@@ -318,6 +386,8 @@ local function main(args)
             qerror("Please select a unit if not running with --all")
         end
     end
+
+    check_unclaimed_items(args.free)
 end
 
 ReportWindow = defclass(ReportWindow, widgets.Window)

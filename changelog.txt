@@ -62,6 +62,7 @@ Template for new versions:
 - `fix/loyaltycascade`: also stops fort animals that joined the fighting, instead of leaving them to fight on after the citizens stop
 - `exportlegends`: ``historical_event_relationship_supplement`` elements now have a ``circumstance`` element like other events instead of the numeric ``occasion_type``, and a ``site`` only for lectures and performances
 - `exportlegends`: include the ID of the abducted historical figure in ``circumstance`` elements of type ``abducted``
+- `uniform-unstick`: items that are removed from a uniform can now be assigned again, and ``--free`` also recovers items that earlier versions left marked as assigned to nobody
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
