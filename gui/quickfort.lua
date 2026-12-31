@@ -293,6 +293,7 @@ Quickfort.ATTRS {
 }
 function Quickfort:init()
     self.saved_cursor = dfhack.gui.getMousePos() or {x=0, y=0, z=0}
+    self.last_placements = {}
 
     self:addviews{
         widgets.ResizingPanel{subviews={
@@ -458,7 +459,8 @@ function Quickfort:init()
             active=function() return self.blueprint_name end,
             enabled=function() return self.blueprint_name end,
             on_activate=self:callback('do_command', 'orders', true)},
-        widgets.HotkeyLabel{key='CUSTOM_SHIFT_U', label='Undo blueprint',
+        widgets.HotkeyLabel{key='CUSTOM_SHIFT_U',
+            label=function() return self:get_placement_to_undo() and 'Undo last placement' or 'Undo blueprint' end,
             active=function() return self.blueprint_name end,
             enabled=function() return self.blueprint_name end,
             on_activate=self:callback('do_command', 'undo')},
@@ -628,20 +630,7 @@ function Quickfort:show_dialog(initial)
     self._dialog = file_dialog
 end
 
-function Quickfort:run_quickfort_command(command, marker, priority, dry_run, preview)
-    local ctx = quickfort_command.init_ctx{
-        command=command,
-        blueprint_name=self.blueprint_name,
-        cursor=self.saved_cursor,
-        aliases=quickfort_list.get_aliases(self.blueprint_name),
-        quiet=true,
-        marker=marker,
-        priority=priority,
-        dry_run=dry_run,
-        preview=preview,
-    }
-
-    local section_name = self.section_name
+local function get_modifiers()
     local modifiers = quickfort_parse.get_modifiers_defaults()
 
     if repeat_dir and repetitions > 1 then
@@ -654,13 +643,42 @@ function Quickfort:run_quickfort_command(command, marker, priority, dry_run, pre
         quickfort_parse.parse_transform_params(transform_str, modifiers)
     end
 
-    quickfort_command.do_command_section(ctx, section_name, modifiers)
+    return modifiers
+end
+
+-- identifies the loaded blueprint in last_placements
+function Quickfort:get_blueprint_key()
+    return ('%s\n%s'):format(self.blueprint_name, self.section_name)
+end
+
+-- returns the last placement of the loaded blueprint. a position locked elsewhere takes precedence.
+function Quickfort:get_placement_to_undo()
+    local placement = self.last_placements[self:get_blueprint_key()]
+    if placement and (not self.cursor_locked or same_xyz(placement.pos, self.saved_cursor)) then
+        return placement
+    end
+end
+
+function Quickfort:run_quickfort_command(command, marker, priority, dry_run, preview, pos, modifiers)
+    local ctx = quickfort_command.init_ctx{
+        command=command,
+        blueprint_name=self.blueprint_name,
+        cursor=pos,
+        aliases=quickfort_list.get_aliases(self.blueprint_name),
+        quiet=true,
+        marker=marker,
+        priority=priority,
+        dry_run=dry_run,
+        preview=preview,
+    }
+
+    quickfort_command.do_command_section(ctx, self.section_name, modifiers)
 
     return ctx
 end
 
 function Quickfort:refresh_preview()
-    local ctx = self:run_quickfort_command('run', false, 4, true, true)
+    local ctx = self:run_quickfort_command('run', false, 4, true, true, self.saved_cursor, get_modifiers())
     self.saved_preview = ctx.preview
     self.has_dig = ctx.stats.dig_designated
 end
@@ -726,13 +744,23 @@ end
 
 function Quickfort:do_command(command, dry_run, post_fn)
     self.dirty = true
+    local undo_placement = command == 'undo' and self:get_placement_to_undo()
+    local placement = undo_placement or {pos=self.saved_cursor, modifiers=get_modifiers()}
+    if command == 'run' then
+        -- remember it before running so that a run that fails halfway can be undone
+        self.last_placements[self:get_blueprint_key()] = placement
+    elseif undo_placement then
+        -- forget it even if the undo fails, or every later undo would fail at the same place
+        self.last_placements[self:get_blueprint_key()] = nil
+    end
     print(('executing via gui/quickfort: quickfort %s --cursor=%d,%d,%d'):format(
                 quickfort_parse.format_command(
                     command, self.blueprint_name, self.section_name, dry_run),
-                self.saved_cursor.x, self.saved_cursor.y, self.saved_cursor.z))
+                placement.pos.x, placement.pos.y, placement.pos.z))
     local marker = marker_expanded and markers or {}
     local priority = self.subviews.priority:getOptionValue()
-    local ctx = self:run_quickfort_command(command, marker, priority, dry_run, false)
+    local ctx = self:run_quickfort_command(command, marker, priority, dry_run, false,
+                                           placement.pos, placement.modifiers)
     quickfort_command.finish_commands(ctx)
     if command == 'run' then
         if #ctx.messages > 0 then

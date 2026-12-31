@@ -18,6 +18,14 @@ blueprint a second time in the same spot to fill in any gaps. Any part of the
 blueprint that has already been completed will be harmlessly skipped. Right
 click or hit :kbd:`Esc` to close the `gui/quickfort` UI.
 
+Hit :kbd:`Shift`:kbd:`U` to undo the last placement of the loaded blueprint. It
+is undone where you applied it, with the repeat and transform settings that you
+used, even if you have moved the mouse or changed the settings since. If there
+is no last placement to undo, the blueprint is undone at the current position
+instead. To undo an older placement, lock the blueprint position there first.
+The last placement of each blueprint is remembered until you undo it or close
+the UI.
+
 Note that `quickfort` blueprints will use the DFHack building planner
 (`buildingplan`) material filter settings. If you want specific materials to be
 used, use the building planner UI to set the appropriate filters before
