@@ -30,6 +30,7 @@ Template for new versions:
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
+- `gui/notify`: new ``pregnant`` notification (disabled by default) counts the pregnant citizens, residents, and tame animals in your fort. Click it for a list, and select a unit to zoom to it
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
