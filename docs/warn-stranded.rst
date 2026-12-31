@@ -17,7 +17,11 @@ potential werebeast or vampire), you can mark them as ignored so they won't
 trigger a warning.
 
 This tool is integrated with `gui/notify` to automatically show notifications
-when a stranded unit is detected.
+when a stranded unit is detected. Since DF's walkability map is sometimes wrong,
+the notification also makes DF recompute that map, at most once every 5 days of
+game time. If the map was the only problem, the notification then goes away by
+itself. Recomputing freezes the game for a moment, so mark citizens that you
+stranded on purpose as ignored.
 
 Usage
 -----

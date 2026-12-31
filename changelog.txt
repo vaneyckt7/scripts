@@ -47,6 +47,7 @@ Template for new versions:
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
+- `gui/notify`: when stranded citizens are detected, make DF recompute its walkability map (at most once every 5 days of game time), which frees citizens who were only stranded because that map was wrong
 
 ## Removed
 

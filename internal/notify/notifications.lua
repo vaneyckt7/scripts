@@ -259,9 +259,17 @@ function zoom_to_next(for_fn, state, reverse)
     end
 end
 
+reindex_cooldown_id = reindex_cooldown_id or nil
+
 local function get_stranded_message()
     local count = #warn_stranded.getStrandedGroups()
     if count > 0 then
+        -- DF's walkability map may be wrong, so have DF recompute it. this froze a test fort for 0.3 s, so don't do it on every check
+        -- count game time, not real time: DF only recomputes when unpaused, so the cooldown must stand still during a pause too
+        if not dfhack.timeout_active(reindex_cooldown_id) then
+            df.global.world.reindex_pathfinding = true
+            reindex_cooldown_id = dfhack.timeout(5, 'days', function() end)
+        end
         return ('%d group%s of citizens %s stranded'):format(
             count,
             count == 1 and '' or 's',
