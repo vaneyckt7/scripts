@@ -145,6 +145,8 @@ COMMANDS_BY_IDX = {
     {command='hermit', group='gameplay', mode='enable'},
     {command='hide-tutorials', group='gameplay', mode='system_enable'},
     {command='immortal-cravings', group='gameplay', mode='enable'},
+    {command='justice', group='gameplay', mode='enable',
+        desc='Pardon legendary citizens and residents who are sentenced to prison, a beating, or a hammering.'},
     {command='light-aquifers-only', group='gameplay', mode='run'},
     {command='misery', group='gameplay', mode='enable'},
     {command='orders-reevaluate', help_command='orders', group='gameplay', mode='repeat',
