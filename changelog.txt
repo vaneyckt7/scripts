@@ -37,6 +37,7 @@ Template for new versions:
 - `locate-ore`: count and pick from every tile of a vein, not only the tiles on the west edge of each 16x16 map block
 - `locate-ore`: count a tile only for the vein the game has there, so tiles where a later vein overwrote the ore are no longer counted or picked
 - `caravan`: new ``caravan finalize`` command lets the game finalize caravans that left but were never cleaned up
+- `caravan`: the ``DFHack move trade goods`` button on the trade depot sheet no longer shows on top of the squad position picker, patrol route and burrow windows, announcement alerts, popup messages and help windows
 - `load-save`: works again on the current title screen, which takes only mouse clicks
 - `control-panel`: if an old config file cannot be overwritten during config migration, show the error instead of breaking `control-panel` and `gui/control-panel` and starting none of the tools they manage
 - `control-panel`: fix error when setting ``true`` or ``false`` preferences from the commandline
