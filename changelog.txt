@@ -75,6 +75,7 @@ Template for new versions:
 - `gui/unit-syndromes`: start with the selected unit, if there is one, and also list the unit's past syndromes
 - `gui/quickfort`: undo now removes the last placement of the loaded blueprint, even if the mouse has moved since; if there is none, it undoes at the current position as before
 - `justice`: ``justice pardon`` now also cancels beatings and hammerings, and ``justice list`` shows them
+- `gui/notify`: when stranded citizens are detected, make DF recompute its walkability map (at most once every 5 days of game time), which frees citizens who were only stranded because that map was wrong
 
 ## Removed
 
