@@ -31,6 +31,8 @@ Template for new versions:
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `gui/sitemap`: filter the list of creatures by civilization, religion, guild, or other group
+- `quickfort`: new ``auto`` marker (``ma`` in blueprints) for ``#dig`` blueprints that designates tiles for automatic mining, so miners follow the vein
+- `gui/quickfort`: new "Auto dig" toggle in the marker options
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -45,6 +47,11 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `quickfort`: tiles that were in automatic mining mode no longer stay in that mode when a blueprint without the ``auto`` marker designates them again
+- `quickfort`: chop, gather, and remove-ramp blueprints no longer reset the blueprint mode and priority of dig designations on tiles that have nothing to chop, gather, or remove
+- `quickfort`: traffic and item designations (e.g. ``oh`` or ``bf``) no longer turn off the blueprint mode of dig designations on the same tiles
+- `quickfort`: undoing a blueprint no longer resets the blueprint mode and priority of other designations on the same tiles (e.g. undoing smoothing no longer starts planned digs)
+- `quickfort`: only codes that designate digging now add warm and damp dig marks, so traffic, item, and smoothing blueprints no longer mark planned digs
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

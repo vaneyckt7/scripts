@@ -123,9 +123,17 @@ Command options
 ``-m``, ``--marker <type>[,<type>...]``
     Apply the given marker(s) to the tiles designated by the ``#dig`` blueprint
     that you are applying. Valid marker types are: ``blueprint`` (designate but
-    don't dig), ``warm`` (dig even if the tiles are warm), and ``damp`` (dig
-    even if the tiles are damp). ``warm`` and ``damp`` markers are interpreted
-    by the `dig` tool for interruption-free digging through warm and damp tiles.
+    don't dig), ``warm`` (dig even if the tiles are warm), ``damp`` (dig even if
+    the tiles are damp), and ``auto`` (when a vein tile is dug, also designate
+    the adjacent tiles of the same vein for standard digging, even if the tile
+    itself is a stairway, ramp, or channel). ``warm`` and ``damp`` markers are
+    interpreted by the `dig` tool for interruption-free digging through warm and
+    damp tiles. ``auto`` is DF's own automatic mining mode. To apply it to
+    single tiles, use the ``ma`` prefix in the blueprint, e.g. ``mad``. If a
+    marked tile was hidden and turns out to be open cave floor, DF drops the
+    designation but keeps the tile in this mode, so a channel that you later
+    designate there by hand can start mining a vein. Designating the channel
+    with `quickfort` instead avoids this.
 ``-p``, ``--priority <num>``
     Set the priority to the given number (1-7) for tiles designated by the
     ``#dig`` blueprint that you are applying. That is, tiles that normally have
@@ -239,7 +247,8 @@ statistics structure is a map of stat ids to ``{label=string, value=number}``.
 ``marker``
     A map of strings to booleans indicating which markers should be applied to
     this ``dig`` mode blueprint. See `Command options`_ above for details. If
-    not specified, defaults to ``{blueprint=false, warm=false, damp=false}``.
+    not specified, defaults to
+    ``{blueprint=false, warm=false, damp=false, auto=false}``.
 ``priority``
     An integer between ``1`` and ``7``, inclusive, indicating the base priority
     for this ``dig`` blueprint. If not specified, defaults to ``4``.

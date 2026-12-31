@@ -167,6 +167,9 @@ local values_undo = {
 
 local values = values_run
 
+-- returned when there is nothing to do on a tile, but that is not an error
+local function noop() end
+
 -- these functions return a function if a designation needs to be made; else nil
 local function do_mine(digctx)
     if digctx.on_map_edge then return nil end
@@ -188,7 +191,7 @@ local function do_chop(digctx)
             if plant then values.dig_chop(plant) end
         end
     end
-    return function() end -- noop, but not an error
+    return noop
 end
 
 local function do_channel(digctx)
@@ -272,7 +275,7 @@ local function do_remove_ramps(digctx)
     if is_construction(digctx.tileattrs) or
         not is_removable_shape(digctx.tileattrs)
     then
-        return function() end -- noop, but not an error
+        return noop
     end
     return function() digctx.flags.dig = values.dig_default end
 end
@@ -280,7 +283,7 @@ end
 local function do_gather(digctx)
     if digctx.flags.hidden then return nil end
     if not is_gatherable(digctx.tileattrs) then
-        return function() end
+        return noop
     end
     return function() digctx.flags.dig = values.dig_default end
 end
@@ -539,10 +542,7 @@ local dig_db = {
     F={action=do_fortification, use_priority=true, can_clobber_engravings=true},
     T={action=do_track, use_priority=true, can_clobber_engravings=true},
     v={action=do_toggle_engravings},
-    -- the semantics are unclear if the code is M but mb or force_marker_mode is
-    -- also specified. skipping all other marker mode settings when toggling
-    -- marker mode seems to make the most sense.
-    M={action=do_toggle_marker, skip_marker_mode=true},
+    M={action=do_toggle_marker},
     n={action=do_remove_construction, use_priority=true},
     x={action=do_remove_designation},
     bc={action=do_claim},
@@ -600,7 +600,7 @@ end
 
 -- handles marker mode 'm' prefixes and priority suffix
 local function extended_parser(_, keys)
-    local marker_mode = {blueprint=false, warm=false, damp=false}
+    local marker_mode = {blueprint=false, warm=false, damp=false, auto=false}
     while keys:startswith('m') do
         keys = keys:sub(2)
         if keys:startswith('b') then
@@ -611,6 +611,9 @@ local function extended_parser(_, keys)
             keys = keys:sub(2)
         elseif keys:startswith('d') then
             marker_mode.damp = true
+            keys = keys:sub(2)
+        elseif keys:startswith('a') then
+            marker_mode.auto = true
             keys = keys:sub(2)
         else
             -- handle old marker mode syntax
@@ -662,6 +665,9 @@ local function set_priority(digctx, priority)
     pbse.priority[digctx.pos.x % 16][digctx.pos.y % 16] = priority * 1000
 end
 
+-- these change the surface of a tile and leave its dig designation alone
+local surface_actions = utils.invert{do_smooth, do_engrave, do_fortification, do_track}
+
 local function dig_tile(ctx, digctx, db_entry)
     local action_fn = db_entry.action(digctx)
     if not action_fn then return nil end
@@ -670,34 +676,35 @@ local function dig_tile(ctx, digctx, db_entry)
         -- set the block's designated flag so the game does a check to see what
         -- jobs need to be created
         dfhack.maps.getTileBlock(digctx.pos).flags.designated = true
+        if digctx.flags.dig == df.tile_dig_designation.No then digctx.occupancy.dig_auto = false end
         if not has_designation(digctx.flags, digctx.occupancy) then
             -- reset marker mode and priority to defaults
             digctx.occupancy.dig_marked = false
             set_priority(digctx, 4)
-        else
-            if not db_entry.skip_marker_mode then
-                local marker_mode = ctx.marker.blueprint or
-                    (db_entry.marker_mode and db_entry.marker_mode.blueprint) or
-                    quickfort_set.get_setting('force_marker_mode')
-                digctx.occupancy.dig_marked = marker_mode
+        elseif values == values_run and db_entry.use_priority and action_fn ~= noop then
+            local marker_mode = db_entry.marker_mode or {}
+            digctx.occupancy.dig_marked = ctx.marker.blueprint or marker_mode.blueprint or
+                quickfort_set.get_setting('force_marker_mode')
+            local priority = db_entry.priority - 4 + ctx.priority
+            if priority > 7 then
+                ctx.stats.dig_priority_overflow.value = ctx.stats.dig_priority_overflow.value + 1
+                priority = 7
+            elseif priority < 1 then
+                ctx.stats.dig_priority_underflow.value = ctx.stats.dig_priority_underflow.value + 1
+                priority = 1
             end
-            if db_entry.use_priority then
-                local priority = db_entry.priority - 4 + ctx.priority
-                if priority > 7 then
-                    ctx.stats.dig_priority_overflow.value = ctx.stats.dig_priority_overflow.value + 1
-                    priority = 7
-                elseif priority < 1 then
-                    ctx.stats.dig_priority_underflow.value = ctx.stats.dig_priority_underflow.value + 1
-                    priority = 1
-                end
-                set_priority(digctx, priority)
-            end
-            if ctx.marker.warm or (db_entry.marker_mode and db_entry.marker_mode.warm) then
-                warmdamp.addTileWarmDig(digctx.pos)
-            end
-            if ctx.marker.damp or (db_entry.marker_mode and db_entry.marker_mode.damp) then
-                warmdamp.addTileDampDig(digctx.pos)
-            end
+            set_priority(digctx, priority)
+            if surface_actions[db_entry.action] then return end
+            -- tiles with trees, shrubs, or constructions never start vein mining, and DF does not clear the flag after
+            -- chopping, gathering, or removing a construction. DF draws auto designations in another color, so skipping
+            -- these tiles while they are hidden would show the player where they are
+            local can_auto_dig = digctx.flags.hidden or
+                not (is_tree(digctx.tileattrs) or
+                     is_gatherable(digctx.tileattrs) or
+                     is_construction(digctx.tileattrs))
+            digctx.occupancy.dig_auto = can_auto_dig and (ctx.marker.auto or marker_mode.auto) or false
+            if ctx.marker.warm or marker_mode.warm then warmdamp.addTileWarmDig(digctx.pos) end
+            if ctx.marker.damp or marker_mode.damp then warmdamp.addTileDampDig(digctx.pos) end
         end
     end
 end
