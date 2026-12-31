@@ -24,6 +24,8 @@ local units = df.global.world.units
 -- TODO: Add a proper API and UI for notification configuration
 -- this is global so one can use `:lua reqscript('internal/notify/notifications').save_time_threshold_mins=X` to change the threshold to X mins.
 save_time_threshold_mins = save_time_threshold_mins or 15
+-- the idle_citizens notification appears when at least this percentage of the adult citizens is idle
+idle_threshold_percent = idle_threshold_percent or 50
 
 function for_iter(vec, match_fn, action_fn, reverse)
     local offset = type(vec) == 'table' and 1 or 0
@@ -171,6 +173,35 @@ local function for_injured(fn, reverse)
     for_iter(dfhack.units.getCitizens(true), function(unit)
         return unit.health and unit.health.flags.needs_healthcare
     end, fn, reverse)
+end
+
+local function is_idle(unit)
+    return dfhack.units.isAdult(unit) and
+        dfhack.units.isJobAvailable(unit) and
+        -- isJobAvailable misses soldiers on a scheduled squad order (who have a military profession until it ends)
+        -- and soldiers who train on their own
+        not df.profession.attrs[unit.profession].military and
+        #unit.individual_drills == 0 and
+        unit.counters.unconscious <= 0 and
+        -- tantruming, depressed and oblivious citizens take no jobs
+        unit.counters.soldier_mood == df.soldier_mood_type.None and
+        -- new migrants take no jobs for a while after they arrive
+        not dfhack.units.getMiscTrait(unit, df.misc_trait_type.Migrant)
+end
+
+local function for_idle(fn, reverse)
+    for_iter(dfhack.units.getCitizens(true), is_idle, fn, reverse)
+end
+
+local function get_idle_message()
+    local num_idle, num_adults = 0, 0
+    for_iter(dfhack.units.getCitizens(true), dfhack.units.isAdult, function(unit)
+        num_adults = num_adults + 1
+        if is_idle(unit) then num_idle = num_idle + 1 end
+    end)
+    if num_idle > 0 and num_idle * 100 >= num_adults * idle_threshold_percent then
+        return ('%d of %d adult citizen%s idle'):format(num_idle, num_adults, num_adults == 1 and '' or 's')
+    end
 end
 
 function count_units(for_fn, which)
@@ -804,6 +835,13 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=curry(injured_units, for_injured, 'injured citizen'),
         on_click=curry(zoom_to_next, for_injured),
+    },
+    {
+        name='idle_citizens',
+        desc='Notifies when many of your adult citizens have no job and are free to take one.',
+        default=false,
+        dwarf_fn=get_idle_message,
+        on_click=curry(zoom_to_next, for_idle),
     },
     {
         name='labor_starvation',
