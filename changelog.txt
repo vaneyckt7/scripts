@@ -33,6 +33,7 @@ Template for new versions:
 - `gui/gm-unit`: new syndromes editor lists a unit's syndromes and adds or removes them
 - `gui/notify`: new notification (disabled by default) that counts and zooms to your citizens and residents who are outside the `gui/civ-alert` burrows while enemies are on the map
 - `item`: new ``--economic`` and ``--non-economic`` options filter by whether an item is made of economic stone
+- `gui/notify`: new notification when merchants cannot reach your trade depot, or when wagons of a coming caravan cannot
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
