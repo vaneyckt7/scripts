@@ -5,6 +5,7 @@ local gui = require('gui')
 local json = require('json')
 local utils = require('utils')
 local list_agreements = reqscript('list-agreements')
+local necronomicon = reqscript('necronomicon')
 local repeat_util = require('repeat-util')
 local stuck_squad = reqscript('fix/stuck-squad')
 local warn_stranded = reqscript('warn-stranded')
@@ -26,6 +27,7 @@ local CONFIG_FILE = 'dfhack-config/notify.json'
 
 local buildings = df.global.world.buildings
 local caravans = df.global.plotinfo.caravans
+local items = df.global.world.items
 local units = df.global.world.units
 
 -- TODO: Add a proper API and UI for notification configuration
@@ -359,6 +361,56 @@ local function for_labor_conflict(fn, reverse)
     end, fn, reverse)
 end
 
+local function is_displayed(item)
+    return df.building_display_furniturest:is_instance(dfhack.items.getHolderBuilding(item))
+end
+
+-- don't give away ambushers, units that have not arrived yet, or undiscovered areas
+local function is_item_visible(item)
+    local ref = dfhack.items.getOuterContainerRef(item)
+    if ref.type == df.specific_ref_type.UNIT and
+        (not dfhack.units.isActive(ref.object) or dfhack.units.isHidden(ref.object))
+    then
+        return false
+    end
+    local x, y, z = dfhack.items.getPosition(item)
+    return x and dfhack.maps.isTileVisible(x, y, z)
+end
+
+-- reading thousands of books and other tools can take 50 ms, so only look for new books once a day
+local necromancy_book_cache = {}
+
+local function get_necromancy_book_ids()
+    local year, day = dfhack.world.ReadCurrentYear(), dfhack.world.ReadCurrentTick() // 1200
+    if necromancy_book_cache.year ~= year or necromancy_book_cache.day ~= day then
+        local ids = {}
+        for _, vec in ipairs{items.other.BOOK, items.other.TOOL} do
+            for _, item in ipairs(vec) do
+                if #item.improvements > 0 and #select(2, necronomicon.get_book_interactions(item)) > 0 then
+                    table.insert(ids, item.id)
+                end
+            end
+        end
+        necromancy_book_cache = {year=year, day=day, ids=ids}
+    end
+    return necromancy_book_cache.ids
+end
+
+local function for_necromancy_book(fn, reverse)
+    local books = {}
+    for _, id in ipairs(get_necromancy_book_ids()) do
+        -- unlike df.item.find, this skips books that have left the map; inserting nil is a no-op
+        table.insert(books, (utils.binsearch(items.other.IN_PLAY, id, 'id')))
+    end
+    for_iter(books, function(item)
+        return not item.flags.forbid and
+            not item.flags.trader and
+            not item.flags.garbage_collect and
+            not is_displayed(item) and
+            is_item_visible(item)
+    end, fn, reverse)
+end
+
 function count_units(for_fn, which)
     local count = 0
     for_fn(function() count = count + 1 end)
@@ -422,7 +474,9 @@ local function summarize_units(for_fn)
     return ('Wildlife: %s'):format(table.concat(strs, ', '))
 end
 
-function zoom_to_next(for_fn, state, reverse)
+-- get_position is only needed if for_fn does not iterate over units
+function zoom_to_next(for_fn, state, reverse, get_position)
+    get_position = get_position or dfhack.units.getPosition
     local first_found, ret
     for_fn(function(unit)
         if not first_found then
@@ -430,7 +484,7 @@ function zoom_to_next(for_fn, state, reverse)
         end
         if not state then
             dfhack.gui.revealInDwarfmodeMap(
-                xyz2pos(dfhack.units.getPosition(unit)), true, true)
+                xyz2pos(get_position(unit)), true, true)
             ret = unit.id
             return true
         elseif unit.id == state then
@@ -440,7 +494,7 @@ function zoom_to_next(for_fn, state, reverse)
     if ret then return ret end
     if first_found then
         dfhack.gui.revealInDwarfmodeMap(
-            xyz2pos(dfhack.units.getPosition(first_found)), true, true)
+            xyz2pos(get_position(first_found)), true, true)
         return first_found.id
     end
 end
@@ -1024,6 +1078,15 @@ NOTIFICATIONS_BY_IDX = {
         on_click=curry(zoom_to_next, for_labor_conflict),
     },
     {
+        name='necromancy_books',
+        desc='Counts books with the secrets of life and death that are not forbidden or on display.',
+        default=true,
+        dwarf_fn=curry(count_units, for_necromancy_book, 'necromancy book'),
+        on_click=function(state, reverse)
+            return zoom_to_next(for_necromancy_book, state, reverse, dfhack.items.getPosition)
+        end,
+    },
+    {
         name='labor_starvation',
         desc='Warns when job postings stay unclaimed for more than a day while labormanager (or monitor mode) is active.',
         default=true,
@@ -1110,5 +1173,6 @@ dfhack.onStateChange['internal/notify/notifications'] = function(event)
         Cache_nemesis_all:invalidate()
         invalidate_stuck_invasion_cache()
         wagon_access_cache = {}
+        necromancy_book_cache = {}
     end
 end
