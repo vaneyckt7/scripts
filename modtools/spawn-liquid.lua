@@ -3,17 +3,56 @@
 
 local argparse = require('argparse')
 
-function resetTemperature(position)
-  local map_block = dfhack.maps.getTileBlock(position)
-  local tile = dfhack.maps.getTileFlags(position)
+local MAGMA_TEMPERATURE = 12000
+local WARM_TEMPERATURE = 10075
+local DEFAULT_TEMPERATURE = 10015
 
-  -- tile.liquid_type is interpreted as a boolean; 0 (Water) is interpreted as false
-  if tile.liquid_type == false or tile.liquid_type == df.tile_liquid.Water or tile.flow_size == 0 then
-    map_block.temperature_1[position.x % 16][position.y % 16] = 10015
-    map_block.temperature_2[position.x % 16][position.y % 16] = 10015
-  elseif tile.liquid_type == true or tile.liquid_type == df.tile_liquid.Magma then
-    map_block.temperature_1[position.x % 16][position.y % 16] = 12000
-    map_block.temperature_2[position.x % 16][position.y % 16] = 12000
+-- offsets of the tiles that DF warms around magma
+-- gui/liquids clears an area left to right, top to bottom, so the sides that still have magma come first
+local WARMED_TILES = {
+  {1, 1, 0}, {0, 1, 0}, {-1, 1, 0},
+  {1, 0, 0}, {-1, 0, 0},
+  {1, -1, 0}, {0, -1, 0}, {-1, -1, 0},
+  {0, 0, -1}, {0, 0, 1},
+}
+
+local function hasMagma(x, y, z)
+  local tile = dfhack.maps.getTileFlags(x, y, z)
+  -- tile.liquid_type reads as a boolean; true is Magma
+  return tile and tile.liquid_type and tile.flow_size > 0
+end
+
+local function setTemperature(x, y, z, temperature)
+  local map_block = dfhack.maps.getTileBlock(x, y, z)
+  map_block.temperature_1[x % 16][y % 16] = temperature
+  map_block.temperature_2[x % 16][y % 16] = temperature
+end
+
+local function getTemperatureWithoutMagma(x, y, z)
+  for _, offset in ipairs(WARMED_TILES) do
+    if hasMagma(x + offset[1], y + offset[2], z + offset[3]) then
+      return WARM_TEMPERATURE
+    end
+  end
+  return DEFAULT_TEMPERATURE
+end
+
+function resetTemperature(position)
+  local x, y, z = pos2xyz(position)
+  if hasMagma(x, y, z) then
+    setTemperature(x, y, z, MAGMA_TEMPERATURE)
+    return
+  end
+
+  setTemperature(x, y, z, getTemperatureWithoutMagma(x, y, z))
+
+  -- DF leaves the tiles that the removed magma warmed at that temperature
+  for _, offset in ipairs(WARMED_TILES) do
+    local nx, ny, nz = x + offset[1], y + offset[2], z + offset[3]
+    local map_block = dfhack.maps.getTileBlock(nx, ny, nz)
+    if map_block and map_block.temperature_2[nx % 16][ny % 16] == WARM_TEMPERATURE and not hasMagma(nx, ny, nz) then
+      setTemperature(nx, ny, nz, getTemperatureWithoutMagma(nx, ny, nz))
+    end
   end
 end
 

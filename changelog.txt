@@ -51,6 +51,8 @@ Template for new versions:
 - `exterminate`: the ``disintegrate`` method no longer destroys items stuck in the unit, such as weapons or bolts; this also applies to `agitation-rebalance` and `fix/wildlife`
 - `full-heal`: units brought back to life with ``-r`` are no longer reported as missing or found dead after a death that nobody saw
 - `gui/create-item`, `modtools/create-item`: created powders now come in a bag instead of vanishing into dust
+- `gui/liquids`: removing part of a tile's liquid no longer turns water into magma or magma into water when the other brush is selected
+- `gui/liquids`, `modtools/spawn-liquid`: removing magma now also cools the tiles around it, so they no longer count as warm when you dig
 
 ## Misc Improvements
 - `gui/unit-syndromes`: syndromes without a name also show their class or first effect (e.g. "Mystery: ZOMBIE")

@@ -1,4 +1,5 @@
 -- Interface for spawning liquids on tiles.
+--@ module = true
 
 local liquids = reqscript('modtools/spawn-liquid')
 local gui = require('gui')
@@ -199,7 +200,12 @@ function SpawnLiquid:spawn(pos)
             liquids.spawnLiquid(pos, 7, df.tile_liquid.Water)
         end
     else
-        liquids.spawnLiquid(pos, self:getLiquidLevel(pos), self.type)
+        local liquid_type = self.type
+        if self.mode == SpawnLiquidMode.REMOVE then
+            -- what stays on the tile is still the same liquid, whatever the brush is
+            liquid_type = dfhack.maps.getTileFlags(pos).liquid_type and df.tile_liquid.Magma or df.tile_liquid.Water
+        end
+        liquids.spawnLiquid(pos, self:getLiquidLevel(pos), liquid_type)
     end
 end
 
@@ -293,6 +299,10 @@ end
 
 function SpawnLiquidScreen:onDismiss()
     view = nil
+end
+
+if dfhack_flags.module then
+    return
 end
 
 if not dfhack.isMapLoaded() then
