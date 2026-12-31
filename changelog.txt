@@ -37,6 +37,7 @@ Template for new versions:
 - `gui/notify`: new ``pregnant`` notification (disabled by default) counts the pregnant citizens, residents, and tame animals in your fort. Click it for a list, and select a unit to zoom to it
 - `gui/mod-manager`: new hotkey to update all mods in the selected preset to their newest installed versions
 - `gui/sitemap`: add a button next to the adventure mode toolbar for launching `gui/sitemap`
+- `advtools`: new ``advtools.party`` overlay adds a button to the companions menu for adding extra party members to your core party
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
