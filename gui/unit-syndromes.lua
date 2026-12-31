@@ -292,14 +292,27 @@ local function getSyndromeDescription(syndrome_raw, syndrome)
     )
 end
 
+-- returns the active syndromes, the types of the past ones, and how often the unit was exposed to each type
 local function getUnitSyndromes(unit)
-    local unit_syndromes = {}
+    local all_syndromes = df.global.world.raws.mat_table.syndromes.all
+    local active, past, is_active, exposures = {}, {}, {}, {}
 
-    for _, syndrome in pairs(unit.syndromes.active) do
-        table.insert(unit_syndromes, syndrome)
+    for _, syndrome in ipairs(unit.syndromes.active) do
+        is_active[syndrome.type] = true
+        if #all_syndromes[syndrome.type].ce > 0 then
+            table.insert(active, syndrome)
+        end
     end
 
-    return unit_syndromes
+    local counts = unit.syndromes.reinfection_count
+    for idx, syndrome_type in ipairs(unit.syndromes.reinfection_type) do
+        exposures[syndrome_type] = counts[idx]
+        if not is_active[syndrome_type] and #all_syndromes[syndrome_type].ce > 0 then
+            table.insert(past, syndrome_type)
+        end
+    end
+
+    return active, past, exposures
 end
 
 local function getLivestock()
@@ -390,6 +403,8 @@ function UnitSyndromes:init()
                 widgets.FilteredList{
                     view_id = 'unit_syndromes',
                     frame = {t = 0, l = 0, r = 0},
+                    row_height = 3,
+                    not_found_label = 'No syndromes found',
                     on_submit = self:callback('showSyndromeEffects'),
                 },
                 widgets.WrappedLabel{
@@ -464,13 +479,14 @@ function UnitSyndromes:showUnits(_, choice)
     end
 
     for _, unit in pairs(choice.get_choices()) do
-        local unit_syndromes = getUnitSyndromes(unit)
+        local active, past = getUnitSyndromes(unit)
 
         table.insert(choices, {
             unit_id = unit.id,
-            text = ("%s\n%s syndrome(s)"):format(
+            text = ("%s\n%s syndrome(s), %s past"):format(
                 dfhack.units.getReadableName(unit),
-                #unit_syndromes
+                #active,
+                #past
             ),
         })
     end
@@ -483,32 +499,45 @@ end
 
 function UnitSyndromes:showUnitSyndromes(index, choice)
     local unit = df.unit.find(choice.unit_id)
-    local unit_syndromes = getUnitSyndromes(unit)
+    if not unit then return end -- it left the game while the list was open
+
+    local all_syndromes = df.global.world.raws.mat_table.syndromes.all
+    local active, past, exposures = getUnitSyndromes(unit)
     local choices = {}
 
-    if #unit_syndromes == 0 then
-        return
+    for _, syndrome in ipairs(active) do
+        local text = getSyndromeDescription(all_syndromes[syndrome.type], syndrome)
+        if exposures[syndrome.type] then
+            text = ("%s (exposed %d time(s))"):format(text, exposures[syndrome.type])
+        end
+        table.insert(choices, {syndrome_type = syndrome.type, text = text})
     end
 
-    for _, syndrome in pairs(unit_syndromes) do
-        local syndrome_raw = df.global.world.raws.mat_table.syndromes.all[syndrome.type]
-
-        if #syndrome_raw.ce == 0 then
-            goto skipsyndrome
-        end
-
+    for _, syndrome_type in ipairs(past) do
         table.insert(choices, {
-            syndrome_type = syndrome_raw.id,
-            text = getSyndromeDescription(syndrome_raw, syndrome)
+            syndrome_type = syndrome_type,
+            text = ("%s (past, exposed %d time(s))"):format(
+                getSyndromeDescription(all_syndromes[syndrome_type]),
+                exposures[syndrome_type]
+            ),
         })
-
-        :: skipsyndrome ::
     end
 
     self:push_state()
     self.subviews.pages:setSelected('unit_syndromes')
     self.subviews.unit_syndromes:setChoices(choices)
     self.subviews.unit_syndromes.edit:setFocus(true)
+end
+
+function UnitSyndromes:showSelectedUnit()
+    local unit = dfhack.gui.getSelectedUnit(true)
+    if not unit then return end
+
+    -- the window may already be open on another page
+    while #self.stack > 0 do
+        self:previous_page()
+    end
+    self:showUnitSyndromes(nil, {unit_id=unit.id})
 end
 
 function UnitSyndromes:showSyndromeEffects(index, choice)
@@ -547,7 +576,7 @@ SyndromesScreen.ATTRS {
 }
 
 function SyndromesScreen:init()
-    self:addviews{UnitSyndromes{}}
+    self:addviews{UnitSyndromes{view_id='unit_syndromes_window'}}
 end
 
 function SyndromesScreen:onDismiss()
@@ -555,3 +584,4 @@ function SyndromesScreen:onDismiss()
 end
 
 view = view and view:raise() or SyndromesScreen{}:show()
+view.subviews.unit_syndromes_window:showSelectedUnit()
