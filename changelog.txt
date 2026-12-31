@@ -66,6 +66,9 @@ Template for new versions:
 - `flashstep`: bring your companions and pets along when your adventurer teleports
 - `caravan`: the move goods and trade dialogs have a new ``[details]`` button that shows the full list of items banned by, or at risk of, export mandates
 
+## Documentation
+- `exportlegends`: document the format of river paths in ``legends_plus.xml``
+
 ## Removed
 
 # 53.18-r1
