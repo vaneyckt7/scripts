@@ -143,7 +143,8 @@ local function getMatFilter(itemtype, opts)
                 mat.flags.LIQUID_MISC_CREATURE or mat.flags.LIQUID_MISC_OTHER
         end,
         POWDER_MISC = function(mat, parent, typ, idx)
-            return (mat.flags.POWDER_MISC_PLANT or mat.flags.POWDER_MISC_CREATURE)
+            return (mat.flags.POWDER_MISC_PLANT or mat.flags.POWDER_MISC_CREATURE or
+                (typ == df.builtin_mats.INORGANIC and parent and parent.flags.SOIL_SAND))
         end,
         DRINK = function(mat, parent, typ, idx)
             return (mat.flags.ALCOHOL_PLANT or mat.flags.ALCOHOL_CREATURE)
@@ -195,6 +196,7 @@ local function showMaterialPrompt(title, prompt, filter, inorganic, creature, pl
         use_inorganic = inorganic,
         use_creature = creature,
         use_plant = plant,
+        hide_none = true,
         on_select = script.mkresume(true),
         on_cancel = script.mkresume(false),
         on_close = script.qresume(nil),
