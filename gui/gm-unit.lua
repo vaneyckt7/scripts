@@ -89,6 +89,10 @@ add_editor(editor_beliefs.Editor_Beliefs)
 local editor_personality = reqscript("internal/gm-unit/editor_personality")
 add_editor(editor_personality.Editor_Personality)
 
+------- syndromes editor
+local editor_syndromes = reqscript("internal/gm-unit/editor_syndromes")
+add_editor(editor_syndromes.Editor_Syndromes)
+
 -------------------------------main window----------------
 local MAIN_TITLE = "GameMaster's unit editor"
 

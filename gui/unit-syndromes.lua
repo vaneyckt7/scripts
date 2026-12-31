@@ -1,4 +1,5 @@
 -- GUI for exploring unit syndromes (and their effects).
+--@ module = true
 
 local gui = require('gui')
 local widgets = require('gui.widgets')
@@ -235,7 +236,7 @@ local function getEffectDescription(effect)
     return EffectFlagDescription[effect:getType()] and EffectFlagDescription[effect:getType()](effect) or ""
 end
 
-local function getSyndromeName(syndrome_raw)
+function getSyndromeName(syndrome_raw)
     local transform_creature_name
 
     for _, effect in ipairs(syndrome_raw.ce) do
@@ -252,7 +253,9 @@ local function getSyndromeName(syndrome_raw)
         return ("Body transformation: %s"):format(transform_creature_name)
     end
 
-    return "Mystery"
+    local hint = #syndrome_raw.syn_class > 0 and syndrome_raw.syn_class[0].value
+        or #syndrome_raw.ce > 0 and df.creature_interaction_effect_type[syndrome_raw.ce[0]:getType()]
+    return hint and ("Mystery: %s"):format(hint) or "Mystery"
 end
 
 local function getSyndromeEffects(syndrome_type)
@@ -552,6 +555,10 @@ end
 
 function SyndromesScreen:onDismiss()
     view = nil
+end
+
+if dfhack_flags.module then
+    return
 end
 
 view = view and view:raise() or SyndromesScreen{}:show()
