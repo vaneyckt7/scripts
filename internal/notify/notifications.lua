@@ -173,6 +173,18 @@ local function for_injured(fn, reverse)
     end, fn, reverse)
 end
 
+local function for_pregnant(fn)
+    for_iter(units.active, function(unit)
+        return unit.pregnancy_timer > 0 and
+            not dfhack.units.isDead(unit) and
+            dfhack.units.isActive(unit) and
+            dfhack.units.isFortControlled(unit) and
+            not dfhack.units.isVisiting(unit) and
+            -- egg layers also get a timer when they mate, but nothing is born when it runs out
+            not dfhack.units.isEggLayer(unit)
+    end, fn)
+end
+
 function count_units(for_fn, which)
     local count = 0
     for_fn(function() count = count + 1 end)
@@ -257,6 +269,19 @@ function zoom_to_next(for_fn, state, reverse)
             xyz2pos(dfhack.units.getPosition(first_found)), true, true)
         return first_found.id
     end
+end
+
+local function show_pregnant_list()
+    local choices = {}
+    for_pregnant(function(unit)
+        table.insert(choices, {text=dfhack.units.getReadableName(unit), unit=unit})
+    end)
+    if #choices == 0 then return end
+    dlg.showListPrompt('Pregnant units', 'Select a unit to zoom to it.', COLOR_WHITE, choices,
+        function(_, choice)
+            dfhack.gui.revealInDwarfmodeMap(
+                xyz2pos(dfhack.units.getPosition(choice.unit)), true, true)
+        end, nil, nil, true)
 end
 
 local function get_stranded_message()
@@ -804,6 +829,13 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=curry(injured_units, for_injured, 'injured citizen'),
         on_click=curry(zoom_to_next, for_injured),
+    },
+    {
+        name='pregnant',
+        desc='Shows number of pregnant citizens, residents, and tame animals. Click for a list.',
+        default=false,
+        dwarf_fn=curry(count_units, for_pregnant, 'pregnant unit'),
+        on_click=show_pregnant_list,
     },
     {
         name='labor_starvation',
