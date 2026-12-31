@@ -1,5 +1,6 @@
 --@ module = true
 
+local dlg = require('gui.dialogs')
 local gui = require('gui')
 local utils = require('utils')
 local widgets = require('gui.widgets')
@@ -111,12 +112,17 @@ local function zoom_to_next_zone(_, choice)
     data.next_idx = data.next_idx % #data.zones + 1
 end
 
-local function get_affiliation(unit)
-    local he = df.historical_entity.find(unit.civ_id)
-    if not he then return 'Unknown affiliation' end
+local function get_entity_desc(he)
     local et_name = dfhack.translation.translateName(he.name, true)
+    -- cavern tribes have no name
+    if #et_name == 0 then et_name = dfhack.units.getRaceNamePluralById(he.race) end
     local et_type = df.historical_entity_type[he.type]:gsub('(%l)(%u)', '%1 %2')
     return ('%s%s %s'):format(#et_name > 0 and et_name or 'Unknown', #et_name > 0 and ',' or '', et_type)
+end
+
+local function get_affiliation(unit)
+    local he = df.historical_entity.find(unit.civ_id)
+    return he and get_entity_desc(he) or 'Unknown affiliation'
 end
 
 local function get_unit_disposition_and_pen_and_affiliation(unit)
@@ -166,6 +172,47 @@ local function get_unit_choices()
         })
         ::continue::
     end
+    return choices
+end
+
+-- returns a set of historical entity ids
+local function get_unit_group_ids(unit)
+    local group_ids = {[unit.civ_id]=true}
+    local hf = df.historical_figure.find(unit.hist_figure_id)
+    for _, link in ipairs(hf and hf.entity_links or {}) do
+        local link_type = df.histfig_entity_link_type[link:getType()]
+        -- some leaders are linked only by their position
+        if link_type == 'MEMBER' or link_type == 'POSITION' then
+            group_ids[link.entity_id] = true
+        end
+    end
+    return group_ids
+end
+
+-- returns one choice per group that has a member in unit_choices, sorted by group type, then by name
+function get_group_choices(unit_choices)
+    local groups, choices = {}, {}
+    for _, unit_choice in ipairs(unit_choices) do
+        local unit = df.unit.find(unit_choice.data.unit_id)
+        for group_id in pairs(unit and get_unit_group_ids(unit) or {}) do
+            local he = df.historical_entity.find(group_id)
+            if not he then goto continue end
+            if not groups[group_id] then
+                groups[group_id] = {
+                    text=get_entity_desc(he),
+                    data={group_id=group_id, type=he.type, unit_choices={}},
+                }
+                table.insert(choices, groups[group_id])
+            end
+            table.insert(groups[group_id].data.unit_choices, unit_choice)
+            ::continue::
+        end
+    end
+    table.sort(choices, function(a, b)
+        if a.data.type ~= b.data.type then return a.data.type < b.data.type end
+        if a.text ~= b.text then return a.text < b.text end
+        return a.data.group_id < b.data.group_id
+    end)
     return choices
 end
 
@@ -240,6 +287,19 @@ local function get_bottom_text()
     return text
 end
 
+function Sitemap:select_group(unit_choices)
+    local choices = get_group_choices(unit_choices)
+    table.insert(choices, 1, {text='All', data={unit_choices=unit_choices}})
+    dlg.showListPrompt('Filter by group', 'Show only members of:', COLOR_WHITE, choices,
+        function(_, choice)
+            self.subviews.group:setLabel('Group: '..choice.text)
+            local list = self.subviews.creatures.subviews.list
+            local name_filter = list:getFilter()
+            list:setChoices(choice.data.unit_choices)
+            list:setFilter(name_filter)
+        end, nil, nil, true)
+end
+
 function Sitemap:init()
     local site = dfhack.world.getCurrentSite() or false
     local location_choices = get_location_choices(site)
@@ -266,6 +326,7 @@ function Sitemap:init()
             frame={t=3, l=0, b=6, r=0},
             subviews={
                 widgets.Panel{
+                    view_id='creatures',
                     subviews={
                         widgets.Label{
                             frame={t=0, l=0},
@@ -273,8 +334,17 @@ function Sitemap:init()
                             text_pen=COLOR_LIGHTRED,
                             visible=#unit_choices == 0,
                         },
+                        widgets.HotkeyLabel{
+                            view_id='group',
+                            frame={t=0, l=0, r=0},
+                            key='CUSTOM_CTRL_F',
+                            label='Group: All',
+                            on_activate=function() self:select_group(unit_choices) end,
+                            visible=#unit_choices > 0,
+                        },
                         widgets.FilteredList{
                             view_id='list',
+                            frame={t=2},
                             row_height=2,
                             on_submit=zoom_to_unit,
                             on_submit2=follow_unit,
