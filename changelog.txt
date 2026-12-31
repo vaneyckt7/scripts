@@ -30,6 +30,7 @@ Template for new versions:
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
+- `deathcause`: new ``--discover`` option makes the game treat the death as discovered, so a memorial slab states the cause of death instead of "went missing"
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

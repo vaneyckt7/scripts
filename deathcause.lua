@@ -1,6 +1,7 @@
 -- show death cause of a creature
 --@ module = true
 
+local argparse = require('argparse')
 local DEATH_TYPES = reqscript('gui/unit-info-viewer').DEATH_TYPES
 
 -- Gets the first corpse item at the given location
@@ -159,9 +160,26 @@ function getDeathCause(target)
     end
 end
 
+-- makes the game treat the unit's death as discovered
+local function discoverDeath(unit)
+    -- a unit that came back to life can still have the incident of its old death
+    local incident = unit and dfhack.units.isDead(unit) and df.incident.find(unit.counters.death_id)
+    if not incident then
+        qerror("There is no death incident to mark as discovered")
+    end
+    incident.flags.discovered = true
+    incident.flags.announced_missing = true -- or the game reports a dead citizen as missing a week later
+    print("This death is now marked as discovered.")
+end
+
 if dfhack_flags.module then
     return
 end
+
+local discover = false
+argparse.processArgsGetopt({...}, {
+    {'d', 'discover', handler=function() discover = true end},
+})
 
 local hist_figure_id, selected_unit = get_target()
 
@@ -174,4 +192,8 @@ elseif hist_figure_id == -1 then
     print(dfhack.df2console(getDeathCause(selected_unit)))
 else
     print(dfhack.df2console(getDeathCause(df.historical_figure.find(hist_figure_id))))
+end
+
+if discover then
+    discoverDeath(selected_unit)
 end

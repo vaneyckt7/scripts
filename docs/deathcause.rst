@@ -13,7 +13,17 @@ Usage
 
 ::
 
-    deathcause
+    deathcause [--discover]
+
+Options
+-------
+
+``-d``, ``--discover``
+    Also make the game treat the death as discovered. The game never discovers
+    the deaths of most creatures that are not your citizens, so their memorial
+    slabs say that they went missing. Use this option before you engrave the
+    slab, and the slab will state the cause of death instead. Note that the game
+    may then assign a free tomb to the creature, if it is an intelligent one.
 
 API
 ---
