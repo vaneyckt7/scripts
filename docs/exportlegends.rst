@@ -54,6 +54,38 @@ Usage
 
     exportlegends
 
+Rivers in legends_plus.xml
+--------------------------
+
+The ``<path>`` of a ``<river>`` lists the world tiles that the river flows
+through, from its source to its mouth. Each tile is written as
+``x,y,flow,exit_tile,elevation|``. For example::
+
+    <path>4,123,85,5,100|3,123,164,2,99|2,123,241,8,99|</path>
+    <end_pos>1,123</end_pos>
+
+This river flows west through the tiles (4, 123), (3, 123), and (2, 123), and
+ends at (1, 123).
+
+:x, y: The world tile. (0, 0) is the northwest corner of the world.
+:flow: The amount of water, which sets the size of the river in that tile:
+
+    - Major River: 20000 or more
+    - River: 10000 to 19999
+    - Minor River: 5000 to 9999
+    - Stream or Brook: less than 5000. The export does not say which of the two
+      it is, but brooks usually have a flow of 0.
+
+:exit_tile: Where the river crosses into the next tile, from 0 to 15. This
+    counts from west to east if the river leaves to the north or south, and from
+    north to south if it leaves to the east or west.
+:elevation: The elevation of the river where it leaves the tile.
+
+``<end_pos>`` is the world tile that the last tile of the path flows into, such
+as an ocean tile or a tile of another river. It is not part of the path.
+If the river flows off the edge of the world, this is the position just outside
+the map, such as (-1, 83).
+
 Overlay
 -------
 

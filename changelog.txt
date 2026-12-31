@@ -48,6 +48,9 @@ Template for new versions:
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 
+## Documentation
+- `exportlegends`: document the format of river paths in ``legends_plus.xml``
+
 ## Removed
 
 # 53.18-r1
