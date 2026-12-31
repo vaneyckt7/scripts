@@ -53,6 +53,7 @@ Template for new versions:
 - `gui/create-item`, `modtools/create-item`: created powders now come in a bag instead of vanishing into dust
 - `gui/liquids`: removing part of a tile's liquid no longer turns water into magma or magma into water when the other brush is selected
 - `gui/liquids`, `modtools/spawn-liquid`: removing magma now also cools the tiles around it, so they no longer count as warm when you dig
+- `gui/launcher`: tools with capital letters in their names now show their help, appear in the autocomplete list, and are sorted by how often you run them
 
 ## Misc Improvements
 - `gui/unit-syndromes`: syndromes without a name also show their class or first effect (e.g. "Mystery: ZOMBIE")
