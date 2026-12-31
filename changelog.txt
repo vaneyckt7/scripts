@@ -50,12 +50,14 @@ Template for new versions:
 - `gui/teleport`: riders stay mounted when they are teleported together with their mount
 - `exterminate`: the ``disintegrate`` method no longer destroys items stuck in the unit, such as weapons or bolts; this also applies to `agitation-rebalance` and `fix/wildlife`
 - `full-heal`: units brought back to life with ``-r`` are no longer reported as missing or found dead after a death that nobody saw
+- `gui/create-item`, `modtools/create-item`: created powders now come in a bag instead of vanishing into dust
 
 ## Misc Improvements
 - `gui/unit-syndromes`: syndromes without a name also show their class or first effect (e.g. "Mystery: ZOMBIE")
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 - `agitation-rebalance`: once per season, vaporize cavern invaders that arrived more than a season ago; invaders that you keep on a chain, or that are being led there, are no longer counted or vaporized
+- `gui/create-item`: sand can now be created, one bag per unit of sand
 
 ## Removed
 

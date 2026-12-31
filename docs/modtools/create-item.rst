@@ -25,6 +25,8 @@ Examples
     Spawn 5 raw adamantine boulders.
 ``modtools/create-item -i DRINK:NONE -m PLANT_MAT:MUSHROOM_HELMET_PLUMP:DRINK``
     Spawn a barrel of dwarven wine.
+``modtools/create-item -i POWDER_MISC:NONE -m INORGANIC:SAND_TAN -c 5``
+    Spawn 5 bags of sand.
 
 Options
 -------
@@ -42,7 +44,7 @@ Options
     The text that will be engraved on the created slab.
 ``-c``, ``--count <num>`` (default: ``1``)
     The number of items to create. If the item is stackable, this will be the
-    stack size.
+    stack size. Sand is not stacked: each unit of sand gets its own bag.
 ``-t``, ``--caste <name or num>`` (default: ``0``)
     Used if producing a corpse or other creature-based item that could have a
     caste associated with it.

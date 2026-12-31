@@ -16,6 +16,9 @@ items. Any item with a "sized for" property, like armor, will be created for
 that unit's race, and the items will appear at that unit's feet. If no unit is
 selected, the first citizen unit will be used as the creator.
 
+Powders are created in a bag. To create bags of sand, choose the ``powder`` item
+type and then one of the ``inorganic`` materials.
+
 Usage
 -----
 

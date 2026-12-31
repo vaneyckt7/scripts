@@ -51,6 +51,17 @@ local CORPSE_PIECES = utils.invert{'BONE', 'SKIN', 'CARTILAGE', 'TOOTH', 'NERVE'
 local HAIR_PIECES = utils.invert{'HAIR', 'EYEBROW', 'EYELASH', 'MOUSTACHE', 'CHIN_WHISKERS', 'SIDEBURNS'}
 local LIQUID_PIECES = utils.invert{'BLOOD', 'PUS', 'VENOM', 'SWEAT', 'TEARS', 'SPIT', 'MILK'}
 
+local function moveToBag(item, creator)
+    local mats = df.global.world.raws.mat_table
+    local category = #mats.organic_types.PlantFiber > 0 and 'PlantFiber' or 'Leather'
+    local bag = dfhack.items.createItem(creator, df.item_type.BAG, -1,
+        mats.organic_types[category][0], mats.organic_indexes[category][0])[1]
+    -- the powder was never put on the ground, and moveToContainer only takes an item from nowhere if it is marked as removed
+    item.flags.removed = true
+    dfhack.items.moveToContainer(item, bag)
+    return {bag}
+end
+
 local function moveToContainer(item, creator, container_type)
     local containerMat = dfhack.matinfo.find('PLANT_MAT:NETHER_CAP:WOOD')
     if not containerMat then
@@ -257,8 +268,10 @@ local function createCorpsePiece(creator, bodypart, partlayer, creatureID, caste
 end
 
 local function createItem(mat, itemType, quality, creator, description, amount)
+    -- the game destroys a powder that is put on the ground and leaves dust there
+    local no_floor = itemType[1] == df.item_type.POWDER_MISC
     -- The "reaction-gloves" tweak can cause this to create multiple gloves
-    local items = dfhack.items.createItem(creator, itemType[1], itemType[2], mat[1], mat[2])
+    local items = dfhack.items.createItem(creator, itemType[1], itemType[2], mat[1], mat[2], no_floor)
     assert(#items > 0, ('failed to create item: item_type: %s, item_subtype: %s, mat_type: %s, mat_index: %s, unit: %s'):format(
         itemType[1], itemType[2], mat[1], mat[2], creator and creator.id or 'nil'))
     local item = items[1]
@@ -299,6 +312,8 @@ local function createItem(mat, itemType, quality, creator, description, amount)
     end
     if item_type == 'DRINK' then
         return moveToContainer(item, creator, 'BARREL')
+    elseif item_type == 'POWDER_MISC' then
+        return moveToBag(item, creator)
     elseif mat_token == 'WATER' or mat_token == 'LYE' then
         return moveToContainer(item, creator, 'BUCKET')
     end
@@ -344,7 +359,10 @@ function hackWish(accessors, opts)
         until count
     end
     if not mattype or not itemtype then return end
-    if df.item_type.attrs[itemtype].is_stackable then
+    local is_sand = itemtype == df.item_type.POWDER_MISC and
+        dfhack.matinfo.decode(mattype, matindex):matches{sand=true}
+    -- a glass furnace uses up a whole stack of sand for one piece of glass, so every sand gets its own bag
+    if df.item_type.attrs[itemtype].is_stackable and not is_sand then
         local mat = typesThatUseCreaturesExceptCorpses[df.item_type[itemtype]] and {matindex, casteId} or {mattype, matindex}
         return createItem(mat, {itemtype, itemsubtype}, quality, unit, description, count)
     end
