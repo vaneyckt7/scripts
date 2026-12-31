@@ -86,7 +86,7 @@ function init_ctx(params, prev_ctx)
         copyall(params.cursor),  -- copy since we modify this during processing
         params.aliases or {},
         params.quiet,
-        params.marker or {blueprint=false, warm=false, damp=false},
+        params.marker or {blueprint=false, warm=false, damp=false, auto=false},
         params.priority or 4,
         params.dry_run,
         params.preview and
@@ -262,7 +262,7 @@ function do_command(args)
     end
     local cursor = guidm.getCursorPos()
     local quiet, verbose, dry_run, section_names = false, false, false, {''}
-    local marker, priority = {blueprint=false, warm=false, damp=false}, 4
+    local marker, priority = {blueprint=false, warm=false, damp=false, auto=false}, 4
     local preserve_engravings = df.item_quality.Masterful
     local modifiers = quickfort_parse.get_modifiers_defaults()
     local other_args = argparse.processArgsGetopt(args, {
@@ -278,6 +278,7 @@ function do_command(args)
                     if m == 'blueprint' then marker.blueprint = true
                     elseif m == 'warm' then marker.warm = true
                     elseif m == 'damp' then marker.damp = true
+                    elseif m == 'auto' then marker.auto = true
                     else
                         qerror(('invalid marker type: "%s"'):format(m))
                     end

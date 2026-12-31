@@ -26,7 +26,7 @@ show_hidden = show_hidden or false
 filter_text = filter_text or ''
 selected_id = selected_id or 1
 marker_expanded = marker_expanded or false
-markers = markers or {blueprint=false, warm=false, damp=false}
+markers = markers or {blueprint=false, warm=false, damp=false, auto=false}
 repeat_dir = repeat_dir or false
 repetitions = repetitions or 1
 transform = transform or false
@@ -284,7 +284,7 @@ end
 Quickfort = defclass(Quickfort, widgets.Window)
 Quickfort.ATTRS {
     frame_title='Quickfort',
-    frame={w=34, h=42, r=2, t=18},
+    frame={w=34, h=44, r=2, t=18},
     resizable=true,
     resize_min={h=32},
     autoarrange_subviews=true,
@@ -357,7 +357,7 @@ function Quickfort:init()
                 end,
             },
             widgets.Panel{
-                frame={t=0, h=4},
+                frame={t=0, h=5},
                 visible=function() return self.subviews.marker:getOptionValue() end,
                 subviews={
                     widgets.ToggleHotkeyLabel{key='CUSTOM_CTRL_B',
@@ -380,6 +380,13 @@ function Quickfort:init()
                         label='Warm dig:',
                         initial_option=markers.warm,
                         on_change=function(val) markers.warm = val end,
+                    },
+                    widgets.ToggleHotkeyLabel{key='CUSTOM_CTRL_A',
+                        frame={t=4, l=0},
+                        view_id='marker_auto',
+                        label='Auto dig:',
+                        initial_option=markers.auto,
+                        on_change=function(val) markers.auto = val end,
                     },
                 },
             },
