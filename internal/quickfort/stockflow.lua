@@ -626,7 +626,7 @@ function collect_reactions()
     return result
 end
 
--- Place a new copy of the order onto the manager's queue.
+-- Place a new copy of the order onto the manager's queue and return it.
 function create_orders(order, amount)
     local new_order = order:new()
     new_order.frequency = df.workquota_frequency_type.OneTime
@@ -639,4 +639,5 @@ function create_orders(order, amount)
     new_order.id = df.global.world.manager_orders.manager_order_next_id
     df.global.world.manager_orders.manager_order_next_id = df.global.world.manager_orders.manager_order_next_id + 1
     df.global.world.manager_orders.all:insert('#', new_order)
+    return new_order
 end

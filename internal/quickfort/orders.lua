@@ -150,6 +150,24 @@ local function get_num_items(b)
     return math.floor(num_tiles/4) + 1
 end
 
+-- items that must be in stock before the job can start and that quickfort orders in the same run
+local REQUIRED_ITEM_TYPES = {
+    ['traction bench']={df.item_type.TABLE, df.item_type.TRAPPARTS, df.item_type.CHAIN},
+}
+
+-- DF checks the conditions when it starts the order (and again after `orders recheck`), not before each job,
+-- so ask for the parts of every job at once
+local function add_item_conditions(manager_order, item_types, quantity)
+    for _,item_type in ipairs(item_types) do
+        manager_order.item_conditions:insert('#', {
+            new=df.manager_order_condition_item,
+            compare_type=df.logic_condition_type.AtLeast,
+            compare_val=quantity,
+            item_type=item_type,
+        })
+    end
+end
+
 local function create_order(ctx, label, order_spec)
     local quantity = math.ceil(order_spec.quantity)
     if order_spec.instrument_name then
@@ -160,7 +178,8 @@ local function create_order(ctx, label, order_spec)
         if order_spec.instrument_name then
             dfhack.run_script('instruments', 'order', order_spec.instrument_name, tostring(quantity), '-q')
         else
-            stockflow.create_orders(order_spec.order, quantity)
+            local manager_order = stockflow.create_orders(order_spec.order, quantity)
+            add_item_conditions(manager_order, REQUIRED_ITEM_TYPES[label] or {}, quantity)
         end
         table.insert(ctx.stats, {label=('Ordered '..label), value=quantity, is_order=true})
     else
