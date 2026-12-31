@@ -1054,6 +1054,19 @@ local function has_trade_depot_and_caravan()
     return false
 end
 
+local function is_alert_open()
+    return dfhack.gui.matchFocusString('dwarfmode/AnnouncementAlert', dfhack.gui.getDFViewscreen(true))
+end
+
+local function can_move_goods()
+    -- popups and these windows cover the depot sheet without closing it
+    local vs = dfhack.gui.getDFViewscreen(true)
+    return #df.global.world.status.popups == 0 and
+        not dfhack.gui.matchFocusString('dwarfmode/UnitSelector', vs) and
+        not dfhack.gui.matchFocusString('dwarfmode/Help', vs) and
+        has_trade_depot_and_caravan()
+end
+
 MoveGoodsOverlay = defclass(MoveGoodsOverlay, overlay.OverlayWidget)
 MoveGoodsOverlay.ATTRS{
     desc='Adds link to trade depot building to launch the DFHack trade goods UI.',
@@ -1062,7 +1075,14 @@ MoveGoodsOverlay.ATTRS{
     viewscreens='dwarfmode/ViewSheets/BUILDING/TradeDepot',
     frame={w=33, h=1},
     frame_background=gui.CLEAR_PEN,
-    visible=has_trade_depot_and_caravan,
+    visible=function()
+        -- these windows cover only a part of the sheet, but the player may have moved the button there
+        local vs = dfhack.gui.getDFViewscreen(true)
+        return not is_alert_open() and
+            not dfhack.gui.matchFocusString('dwarfmode/PatrolRoutes', vs) and
+            not dfhack.gui.matchFocusString('dwarfmode/BurrowSelector', vs) and
+            can_move_goods()
+    end,
 }
 
 function MoveGoodsOverlay:init()
@@ -1087,11 +1107,30 @@ MoveGoodsHiderOverlay.ATTRS{
     viewscreens='dwarfmode/ViewSheets/BUILDING/TradeDepot',
     frame={w=27, h=3},
     frame_background=gui.CLEAR_PEN,
-    visible=has_trade_depot_and_caravan,
+    visible=can_move_goods,
 }
 
 function MoveGoodsHiderOverlay:onInput(keys)
-    return keys._MOUSE_L and self:getMouseFramePos()
+    if not keys._MOUSE_L or not self:getMouseFramePos() then return false end
+    if is_alert_open() then
+        -- The vanilla button takes clicks through the alert window, so blank the depot sheet while the alert gets the
+        -- click. Don't close the sheet instead: clicks between the alert's buttons would then reach the map.
+        local sheets = df.global.game.main_interface.view_sheets
+        local active_sheet = sheets.active_sheet
+        sheets.active_sheet = df.view_sheet_type.NONE
+        gui.simulateInput(dfhack.gui.getDFViewscreen(true), keys)
+        -- some of the alert's buttons close the sheet
+        if sheets.open then sheets.active_sheet = active_sheet end
+    end
+    return true
+end
+
+function MoveGoodsHiderOverlay:onRenderFrame(dc, rect)
+    if is_alert_open() then
+        -- don't draw over the alert window, which ends at interface column 97
+        rect = gui.mkdims_xy(math.max(rect.x1, 98), rect.y1, rect.x2, rect.y2)
+    end
+    MoveGoodsHiderOverlay.super.onRenderFrame(self, dc, rect)
 end
 
 -- -------------------
