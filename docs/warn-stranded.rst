@@ -16,6 +16,11 @@ If there are citizens that you are ok with stranding (say, you have isolated a
 potential werebeast or vampire), you can mark them as ignored so they won't
 trigger a warning.
 
+Sometimes DF's walkability map is wrong after a building is constructed, and
+citizens are stranded for no visible reason. Click ``Recompute pathing`` in the
+dialog and unpause to make DF recompute that map. The list of stranded citizens
+is then refreshed, and the dialog closes if nobody is stranded anymore.
+
 This tool is integrated with `gui/notify` to automatically show notifications
 when a stranded unit is detected.
 

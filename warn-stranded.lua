@@ -222,15 +222,23 @@ WarningWindow.ATTRS{
 function WarningWindow:init()
     self:addviews{
         widgets.List{
-            frame={l=0, r=0, t=0, b=6},
+            frame={l=0, r=0, t=0, b=7},
             view_id = 'list',
             on_select=self:callback('onZoom'),
             on_double_click=self:callback('onIgnore'),
             on_double_click2=self:callback('onToggleGroup'),
         },
         widgets.WrappedLabel{
-            frame={b=3, l=0},
+            frame={b=4, l=0},
             text_to_wrap='Select to zoom to unit. Double click to toggle unit ignore. Shift double click to toggle a group.',
+        },
+        widgets.HotkeyLabel{
+            frame={b=2, l=0},
+            key='CUSTOM_R',
+            label=function()
+                return self.recomputing and 'Recompute pathing (unpause to finish)' or 'Recompute pathing'
+            end,
+            on_activate=self:callback('onRecompute'),
         },
         widgets.HotkeyLabel{
             frame={b=1, l=0},
@@ -305,6 +313,40 @@ function WarningWindow:onClear()
     self:initListChoices()
 end
 
+function WarningWindow:onRecompute()
+    df.global.world.reindex_pathfinding = true
+    self.recomputing = true
+end
+
+function WarningWindow:render(dc)
+    -- the game clears the flag when it has recomputed pathing, which it only does while unpaused
+    local was_recomputing = self.recomputing
+    self.recomputing = df.global.world.reindex_pathfinding -- other tools can set it too
+    if was_recomputing and not self.recomputing then
+        self:refreshGroups()
+    end
+    WarningWindow.super.render(self, dc)
+end
+
+function WarningWindow:refreshGroups()
+    local groupList, ignoredUnitsByWalkGroup, mainGroup = getStrandedGroups()
+    if #groupList == 0 then
+        self.parent_view.saved_pause_state = true -- closing by itself must not unpause the game
+        self.parent_view:raise() -- the game freezes while a dismissed screen is below another one
+        self.parent_view:dismiss()
+        return
+    end
+    self.groups = getStrandedGroupsWithIgnored(groupList, ignoredUnitsByWalkGroup, mainGroup)
+    local list = self.subviews.list
+    local _, selected = list:getSelected()
+    list.on_select = nil -- filling the list must not move the camera
+    self:initListChoices()
+    for i, choice in ipairs(list:getChoices()) do
+        if choice.data.unit == selected.data.unit then list:setSelected(i) end
+    end
+    list.on_select = self:callback('onZoom')
+end
+
 function WarningWindow:onZoom()
     local _, choice = self.subviews.list:getSelected()
     local unit = choice.data.unit
@@ -340,7 +382,7 @@ end
 --                         Core Logic
 -- ======================================================================
 
-local function getStrandedGroupsWithIgnored(groupList, ignoredUnitsByWalkGroup, mainGroup)
+function getStrandedGroupsWithIgnored(groupList, ignoredUnitsByWalkGroup, mainGroup)
     if not groupList then
         groupList, ignoredUnitsByWalkGroup, mainGroup = getStrandedGroups()
     end
