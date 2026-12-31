@@ -5,8 +5,8 @@ embark-anyone
     :summary: Allows you to embark as any civilisation, including dead and non-dwarven ones.
     :tags: embark armok
 
-This script must be run on the embark screen when choosing an origin civilization.
-When run, you can add any civilization, including dead or non-dwarven civilizations,
+This script must be run on the embark screen while the "Choose origin civilization"
+menu is open. When run, you can add any civilization, including dead or non-dwarven civilizations,
 to the list of choices.
 
 
