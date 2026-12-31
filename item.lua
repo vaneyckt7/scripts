@@ -145,12 +145,29 @@ function condition_matcat(tab, match, negate)
         local pred =
             function (item)
                 local matinfo = dfhack.matinfo.decode(item)
-                return matinfo:matches{[match]=true}
+                return matinfo and matinfo:matches{[match]=true}
             end
         addPositiveOrNegative(tab, pred, negate)
     else
         qerror("invalid material category")
     end
+end
+
+-- stone that the game lists as "Economic stone" on the Labor > Stone use screen, whether or not it is restricted there
+--- @param tab conditions
+--- @param negate { negate : boolean }|nil
+function condition_economic(tab, negate)
+    local pred =
+        function (item)
+            local matinfo = dfhack.matinfo.decode(item)
+            local inorganic = matinfo and matinfo.inorganic
+            return inorganic and matinfo:matches{stone=true} and (
+                #inorganic.economic_uses > 0 or
+                #inorganic.metal_ore.mat_index > 0 or
+                inorganic.flags.THREAD_METAL or
+                inorganic.material.strength.max_edge >= 10000) -- sharp enough for swords, like obsidian
+        end
+    addPositiveOrNegative(tab, pred, negate)
 end
 
 --- @param tab conditions
@@ -439,6 +456,13 @@ local positionals = argparse.processArgsGetopt({ ... }, {
     handler = function (material) condition_material(conditions, material) end },
   { 'c', 'mat-category', hasArg = true,
     handler = function (matcat) condition_matcat(conditions, matcat) end },
+  { nil, 'economic',
+    handler = function () condition_economic(conditions) end },
+  { nil, 'non-economic',
+    handler = function ()
+        condition_matcat(conditions, 'stone')
+        condition_economic(conditions, { negate = true })
+    end },
   { 'w', 'min-wear', hasArg = true,
     handler = function(levelst)
         local level = argparse.nonnegativeInt(levelst, 'min-wear')
