@@ -39,6 +39,7 @@ Template for new versions:
 - `gui/sitemap`: add a button next to the adventure mode toolbar for launching `gui/sitemap`
 - `advtools`: new ``advtools.party`` overlay adds a button to the companions menu for adding extra party members to your core party
 - `justice`: ``justice pardon --legendary`` pardons every citizen and resident with a legendary skill, and ``enable justice`` (also in `gui/control-panel`) does so automatically
+- `colonies`: new ``colonies spawn`` command creates loose vermin under the cursor (e.g. ``colonies spawn RAT 5``)
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
