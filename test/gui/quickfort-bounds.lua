@@ -8,6 +8,7 @@ local preview = reqscript('internal/quickfort/preview')
 local gui = require('gui')
 local guidm = require('gui.dwarfmode')
 local widgets = require('gui.widgets')
+local buildingplan = require('plugins.buildingplan')
 
 local BOUNDS = {
     [5]={x1=3, x2=4, y1=6, y2=9},
@@ -23,7 +24,10 @@ function test.bounds_include_tiles_off_the_map()
     for mode,text in pairs{dig='d(5x3)', burrow='a(5x3)', build='Cf(5x3)', place='a(5x3)', zone='m(5x3)'} do
         local ctx = command.init_ctx{command='run', blueprint_name='test', cursor=xyz2pos(8, 1, 0), dry_run=true, preview=true}
         ctx.bounds = quickfort_map.MapBoundsChecker{dims={x=3, y=3, z=1}}
-        command.do_command_raw(mode, 0, {[1]={[8]={cell='A1', text=text}}}, ctx)
+        -- build mode prints a warning when buildingplan is not enabled
+        mock.patch(buildingplan, 'isEnabled', function() return true end, function()
+            command.do_command_raw(mode, 0, {[1]={[8]={cell='A1', text=text}}}, ctx)
+        end)
         expect.table_eq({[0]={x1=8, x2=12, y1=1, y2=3}}, ctx.preview.bounds, mode)
         expect.eq(0, ctx.preview.total_tiles, mode)
         expect.eq(15, ctx.stats.out_of_bounds.value, mode)
