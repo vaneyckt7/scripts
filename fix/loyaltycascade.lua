@@ -96,6 +96,15 @@ for _, unit in pairs(dfhack.units.getCitizens()) do
     end
 end
 
+-- Pets and livestock join brawls too, and keep fighting after the citizens stop.
+for _, unit in ipairs(df.global.world.units.active) do
+    if not dfhack.units.isDead(unit) and dfhack.units.isFortControlled(unit) and
+        makeown.remove_from_conflict(unit)
+    then
+        count = count + 1
+    end
+end
+
 if count > 0 then
     print(('Fixed %s units with loyalty issues.'):format(count))
 else

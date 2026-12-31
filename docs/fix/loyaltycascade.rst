@@ -7,8 +7,8 @@ fix/loyaltycascade
 
 This tool neutralizes loyalty cascades by fixing units who consider their own
 civilization to be the enemy. It will also halt all fighting on the map that
-involves your citizens, though "real" enemies will re-engage in combat after a
-short delay.
+involves your citizens or your fort's animals, though "real" enemies will
+re-engage in combat after a short delay.
 
 Usage
 -----
