@@ -30,6 +30,7 @@ Template for new versions:
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
+- `gui/mod-manager`: new hotkey to update all mods in the selected preset to their newest installed versions
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

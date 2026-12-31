@@ -198,6 +198,35 @@ local function swap_modlist(viewscreen, modlist)
     return failures, changed
 end
 
+-- compares each modlist entry to the highest numeric version of that mod that is installed
+---@return { mod: { id: string, version: integer }, version: integer, displayed_version: string }[] updates
+---@return string[] missing # ids of mods that are not installed
+function find_mod_updates(viewscreen, modlist)
+    local fields = get_modlist_fields('base_available', viewscreen)
+    local newest = {}
+    for i, id in ipairs(fields.id) do
+        local version = fields.numeric_version[i]
+        if not newest[id.value] or version > newest[id.value].version then
+            newest[id.value] = { version = version, displayed_version = fields.displayed_version[i].value }
+        end
+    end
+
+    local updates, missing = {}, {}
+    for _, mod in ipairs(modlist) do
+        local installed = newest[mod.id]
+        if not installed then
+            table.insert(missing, mod.id)
+        elseif installed.version ~= mod.version then
+            table.insert(updates, {
+                mod = mod,
+                version = installed.version,
+                displayed_version = installed.displayed_version,
+            })
+        end
+    end
+    return updates, missing
+end
+
 --------------------
 -- ModmanageMenu
 
@@ -407,6 +436,48 @@ local function toggle_default(idx)
     end
 end
 
+local function update_preset(idx)
+    if idx > #presets_file.data then
+        return
+    end
+
+    local preset = presets_file.data[idx]
+    local updates, missing = find_mod_updates(get_any_moddable_viewscreen(), preset.modlist)
+
+    local text = {}
+    if #missing > 0 then
+        table.insert(text, { text='These mods are not installed and will not be changed:', pen=COLOR_YELLOW })
+        table.insert(text, NEWLINE)
+        for _, id in ipairs(missing) do
+            table.insert(text, ('- %s'):format(id))
+            table.insert(text, NEWLINE)
+        end
+        table.insert(text, NEWLINE)
+    end
+
+    if #updates == 0 then
+        table.insert(text, ('No mods to update in %s.'):format(preset.name))
+        dialogs.showMessage("Update mod versions", text)
+        return
+    end
+
+    table.insert(text, ('Update these mods in %s?'):format(preset.name))
+    table.insert(text, NEWLINE)
+    for _, update in ipairs(updates) do
+        -- in a preset file edited by hand, the version can be a string or missing
+        local older = update.version < (tonumber(update.mod.version) or 0) and ' (older)' or ''
+        table.insert(text, ('- %s to %s%s'):format(update.mod.id, update.displayed_version, older))
+        table.insert(text, NEWLINE)
+    end
+
+    dialogs.showYesNoPrompt("Update mod versions", text, nil, function()
+        for _, update in ipairs(updates) do
+            update.mod.version = update.version
+        end
+        presets_file:write()
+    end)
+end
+
 function ModmanageMenu:init()
     local presetList
 
@@ -554,6 +625,21 @@ function ModmanageMenu:init()
                 toggle_default(idx)
                 refresh_list()
             end
+        },
+
+        widgets.HotkeyLabel{
+            frame = { l = 0, b = 3, w = 22 },
+            key = "CUSTOM_U",
+            label = "Update mod versions",
+            on_activate = function()
+                local idx = presetList:getSelected()
+
+                if not idx then
+                    return
+                end
+
+                update_preset(idx)
+            end,
         },
     }
 end
