@@ -25,6 +25,13 @@ local function is_good_unit(include, unit)
     return include.hostile
 end
 
+-- the game puts wagon riders and draft animals back on their wagon as soon as it moves, so they can only move with it
+local function is_wagon_rider(unit)
+    local mount = unit.flags1.rider and df.unit.find(unit.relationship_ids.RiderMount)
+    local raw = mount and df.creature_raw.find(mount.race)
+    return raw and raw.flags.EQUIPMENT_WAGON
+end
+
 -----------------
 -- Teleport
 --
@@ -173,7 +180,7 @@ function Teleport:update_coords(x, y, z)
 end
 
 function Teleport:add_unit(unit)
-    if not unit then return end
+    if not unit or is_wagon_rider(unit) then return end
     local x, y, z = dfhack.units.getPosition(unit)
     if not x then return end
     if not self.selected_units.set[unit.id] then
@@ -355,7 +362,10 @@ function Teleport:do_teleport(pos)
     if not pos then return end
     print(('teleporting %d unit(s)'):format(#self.selected_units.list))
     for _,unit in ipairs(self.selected_units.list) do
-        dfhack.units.teleport(unit, pos)
+        -- a selected mount brings its riders along; moving a rider before its mount would dismount it
+        if not unit.flags1.rider or not self.selected_units.set[unit.relationship_ids.RiderMount] then
+            dfhack.units.teleport(unit, pos)
+        end
     end
     indicator.x = -30000
     self:reset_selected_state()

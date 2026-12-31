@@ -43,6 +43,8 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `gui/teleport`: merchants riding a wagon and the animals pulling it are no longer selected, since the game puts them back as soon as the wagon moves; they still move with their wagon
+- `gui/teleport`: riders stay mounted when they are teleported together with their mount
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
