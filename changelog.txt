@@ -62,6 +62,7 @@ Template for new versions:
 - `gui/create-item`: sand can now be created, one bag per unit of sand
 - `quickfort`: generated orders for traction benches now wait until the tables, mechanisms, and ropes or chains they need are in stock
 - `gui/mass-remove`: new ``Protect masterwork`` option to keep masterwork furniture and constructions with masterwork engravings
+- `flashstep`: bring your companions and pets along when your adventurer teleports
 
 ## Removed
 
