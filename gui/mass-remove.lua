@@ -65,6 +65,46 @@ local function remove_zone(pos)
     end
 end
 
+-- includes masterwork decorations
+function has_masterwork_item(bld)
+    for _, contained in ipairs(bld.contained_items) do
+        if contained.use_mode == df.building_item_role_type.PERM and
+            (contained.item.flags.artifact or contained.item:getOverallQuality() >= df.item_quality.Masterful)
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function get_masterwork_engravings()
+    local engravings = {}
+    for _, engraving in ipairs(df.global.world.event.engravings) do
+        if engraving.quality >= df.item_quality.Masterful then
+            local pos = engraving.pos
+            ensure_key(ensure_key(engravings, pos.z), pos.y)[pos.x] = engraving
+        end
+    end
+    return engravings
+end
+
+local function is_engraved(engravings, pos)
+    local engraving = safe_index(engravings, pos.z, pos.y, pos.x)
+    if not engraving then return false end
+    -- building a wall over an engraved floor can leave the old floor engraving behind
+    local is_floor = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape == df.tiletype_shape.FLOOR
+    return engraving.flags.floor == is_floor
+end
+
+-- the floor on top of a constructed wall disappears together with the wall
+function has_masterwork_engraving(engravings, pos)
+    if is_engraved(engravings, pos) then return true end
+    local above = xyz2pos(pos.x, pos.y, pos.z+1)
+    if not is_engraved(engravings, above) then return false end
+    local construction = dfhack.constructions.findAtTile(above)
+    return construction and construction.flags.top_of_wall or false
+end
+
 --
 -- DimsPanel
 --
@@ -105,7 +145,7 @@ end
 MassRemove = defclass(MassRemove, widgets.Window)
 MassRemove.ATTRS{
     frame_title='Mass Remove',
-    frame={w=47, h=18, r=2, t=18},
+    frame={w=47, h=20, r=2, t=18},
     resizable=true,
     resize_min={h=9},
     autoarrange_subviews=true,
@@ -215,6 +255,14 @@ function MassRemove:init()
             },
             on_change=function() self:updateLayout() end,
             enabled=not_is_something_selected,
+        },
+        widgets.ToggleHotkeyLabel{
+            view_id='protect_masterwork',
+            label='Protect masterwork:',
+            key='CUSTOM_P',
+            initial_option=false,
+            enabled=not_is_something_selected,
+            visible=function() return self.subviews.remove:getOptionValue() end,
         },
     }
 
@@ -343,6 +391,8 @@ function MassRemove:commit(bounds)
     local stockpile_fn = self.subviews.stockpiles:getOptionValue()
     local zones_fn = self.subviews.zones:getOptionValue()
     local remove = self.subviews.remove:getOptionValue()
+    local protect = remove and self.subviews.protect_masterwork:getOptionValue()
+    local engravings = protect and get_masterwork_engravings()
 
     self:refresh_grid()
 
@@ -356,11 +406,13 @@ function MassRemove:commit(bounds)
                         stockpile_fn(bld)
                     elseif bld:getType() == df.building_type.Construction then
                         constr_fn(remove, self.grid, pos, bld)
-                    else
+                    elseif not protect or not has_masterwork_item(bld) then
                         bld_fn(remove, bld)
                     end
                 end
-                if not dfhack.buildings.findAtTile(pos) and is_construction(pos) then
+                if not dfhack.buildings.findAtTile(pos) and is_construction(pos) and
+                    not (protect and has_masterwork_engraving(engravings, pos))
+                then
                     constr_fn(remove, self.grid, pos)
                 end
                 zones_fn(pos)
