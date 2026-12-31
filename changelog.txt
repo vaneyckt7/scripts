@@ -57,6 +57,7 @@ Template for new versions:
 - `quickfort`: only codes that designate digging now add warm and damp dig marks, so traffic, item, and smoothing blueprints no longer mark planned digs
 - `emigration`: dwarves and nobles who cannot walk off the map no longer emigrate, which left them stuck and going insane in the fort; dwarves only join merchants they can walk to
 - `embark-anyone`: refuse to run unless the "Choose origin civilization" menu is open, because adding a civ with that menu closed was reported to crash the game
+- `fix/loyaltycascade`: also stops fort animals that joined the fighting, instead of leaving them to fight on after the citizens stop
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
