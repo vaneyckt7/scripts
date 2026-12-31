@@ -50,6 +50,9 @@ Strategy options
     Remove items from the uniform assignment if someone else has a claim on
     them. This will also remove items from containers and place them on the
     ground, ready to be claimed.
+    It also unassigns all items in the fort that are marked as assigned although
+    no squad of the fort has them, since DF would never assign them again. If a soldier's
+    uniform asks for exactly that item, the soldier gets it back instead.
 ``--multi``
     Attempt to fix issues with uniforms that allow multiple items per body part.
 
