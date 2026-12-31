@@ -105,7 +105,7 @@ end
 MassRemove = defclass(MassRemove, widgets.Window)
 MassRemove.ATTRS{
     frame_title='Mass Remove',
-    frame={w=47, h=18, r=2, t=18},
+    frame={w=47, h=20, r=2, t=18},
     resizable=true,
     resize_min={h=9},
     autoarrange_subviews=true,
@@ -121,11 +121,11 @@ function MassRemove:init()
             visible=is_something_selected,
         },
         widgets.WrappedLabel{
-            text_to_wrap='Designate buildings, constructions, stockpiles, and/or zones for removal.',
+            text_to_wrap='Designate buildings, constructions (walls, floors, ramps, stairs, fortifications, tracks), stockpiles, and/or zones for removal.',
             visible=function() return not_is_something_selected() and self.subviews.remove:getOptionValue() end,
         },
         widgets.WrappedLabel{
-            text_to_wrap='Designate buildings or constructions to cancel removal.',
+            text_to_wrap='Designate buildings or constructions (walls, floors, ramps, stairs, fortifications, tracks) to cancel removal.',
             visible=function() return not_is_something_selected() and not self.subviews.remove:getOptionValue() end,
         },
         DimsPanel{
