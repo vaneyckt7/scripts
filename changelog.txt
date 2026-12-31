@@ -30,6 +30,7 @@ Template for new versions:
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
+- `justice`: ``justice pardon --legendary`` pardons every citizen and resident with a legendary skill, and ``enable justice`` (also in `gui/control-panel`) does so automatically
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -47,6 +48,7 @@ Template for new versions:
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
+- `justice`: ``justice pardon`` now also cancels beatings and hammerings, and ``justice list`` shows them
 
 ## Removed
 
