@@ -15,6 +15,13 @@ if not ok or not autolabor_plugin.autolabor_getStarvingJobs then
     autolabor_plugin = nil
 end
 
+-- may be nil if the pathable plugin binary is not loaded
+local pathable_plugin
+ok, pathable_plugin = pcall(require, 'plugins.pathable')
+if not ok or not pathable_plugin.getDepotAccessibleByAnimals then
+    pathable_plugin = nil
+end
+
 local CONFIG_FILE = 'dfhack-config/notify.json'
 
 local buildings = df.global.world.buildings
@@ -46,6 +53,115 @@ local function get_active_depot()
         then
             return bld
         end
+    end
+end
+
+local TICKS_PER_YEAR = 403200
+-- how much of an 'improve trade' result still counts in each year after it
+local IMPROVED_TRADE_SHARES = {1, 1, 1, 2/3, 1/2, 1/4}
+
+-- the game's own sum: above 0, this civilization's caravans bring a wagon even to a fort without nobles
+local function get_improved_trade(civ)
+    local plotinfo = df.global.plotinfo
+    local total = 0
+    for _, state in ipairs(civ.relations.diplomacy.state) do
+        if state.group_id ~= plotinfo.civ_id and state.group_id ~= plotinfo.group_id then goto next_state end
+        for _, event_id in ipairs(state.historic_events) do
+            local event = df.history_event.find(event_id)
+            local made = df.history_event_topicagreement_madest:is_instance(event)
+            if (made or df.history_event_topicagreement_rejectedst:is_instance(event)) and
+                event.topic == df.meeting_topic.ImproveTrade
+            then
+                local negotiation = df.intrigue.find(event_id)
+                negotiation = negotiation and negotiation.negotiation_result
+                local magnitude = negotiation and negotiation.result_magnitude or 0
+                -- the game counts 1 when an agreement has no positive, or a rejection no negative, magnitude
+                if magnitude == 0 or made ~= (magnitude > 0) then magnitude = 1 end
+                local ticks = (df.global.cur_year - event.year) * TICKS_PER_YEAR + df.global.cur_year_tick - event.seconds
+                local years = ticks // TICKS_PER_YEAR
+                total = total + math.modf(magnitude * (IMPROVED_TRADE_SHARES[years + 1] or 0))
+            end
+        end
+        ::next_state::
+    end
+    return total
+end
+
+local function is_title_holder_here(assignment)
+    local hf = assignment and df.historical_figure.find(assignment.histfig)
+    local unit = hf and df.unit.find(hf.unit_id)
+    return unit and dfhack.units.isActive(unit)
+end
+
+-- true for a metropolis where the monarch lives, and for a fort whose own baron (or count or duke) lives there
+local function is_wagon_title_holder_here(civ)
+    local plotinfo = df.global.plotinfo
+    local assignments = civ.positions.assignments
+    local _, monarch = utils.linear_index(civ.positions.own, 1, 'precedence')
+    if monarch and plotinfo.fortress_rank >= 5 then
+        local _, assignment = utils.linear_index(assignments, monarch.id, 'position_id')
+        if is_title_holder_here(assignment) then return true end
+    end
+    local _, link = utils.linear_index(civ.site_links, plotinfo.site_id, 'target')
+    if not link then return false end
+    local _, assignment = utils.linear_index(assignments, link.position_profile_id, 'id')
+    local _, title = utils.linear_index(civ.positions.own, assignment and assignment.position_id, 'id')
+    return title and title.land_holder > 0 and is_title_holder_here(assignment)
+end
+
+-- the game plans the caravans of a season on its first day; they bring wagons for a title holder,
+-- or after a messenger improved trade with their civilization
+local function are_wagons_coming()
+    local civ = df.historical_entity.find(df.global.plotinfo.civ_id)
+    local has_title_holder = civ and is_wagon_title_holder_here(civ)
+    for _, event in ipairs(df.global.timed_events) do
+        if event.type == df.timed_event_type.Caravan then
+            local animals = event.entity.resources.animals
+            -- elves have no wagons, goblins have nothing to pull them
+            if #animals.wagon_races > 0 and #animals.wagon_puller_races > 0 and
+                (has_title_holder or get_improved_trade(event.entity) > 0)
+            then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- finding the path is too slow for every update, so the result is kept until the next week
+-- (a season starts with a new week)
+local wagon_access_cache = {}
+
+local function is_wagon_path_blocked(depot)
+    local cache = wagon_access_cache
+    local week = (df.global.cur_year * TICKS_PER_YEAR + df.global.cur_year_tick) // 8400
+    if cache.week ~= week or cache.depot_id ~= depot.id then
+        -- true clears the map edge tiles of earlier calls, which may be from another fort, but it visits every tile
+        -- wagons can reach (50 ms or more); false stops at the first map edge tile
+        cache.blocked = not pathable_plugin.getDepotAccessibleByWagons(not cache.edge_tiles_cleared)
+        cache.week, cache.depot_id, cache.edge_tiles_cleared = week, depot.id, true
+    end
+    return cache.blocked
+end
+
+-- shortcut: the pathable plugin checks all depots, so a second depot with a path (even a planned one) hides the warning,
+-- until the plugin can check a single depot
+local function get_depot_access_warning()
+    local depot = pathable_plugin and get_active_depot()
+    if not depot then return end
+    if not pathable_plugin.getDepotAccessibleByAnimals() then
+        return {{text='merchants cannot reach the depot', pen=COLOR_LIGHTRED}}
+    end
+    if are_wagons_coming() and is_wagon_path_blocked(depot) then
+        return {{text='wagons cannot reach the depot', pen=COLOR_YELLOW}}
+    end
+end
+
+local function zoom_to_depot()
+    local bld = get_active_depot()
+    if bld then
+        dfhack.gui.revealInDwarfmodeMap(
+            xyz2pos(bld.centerx, bld.centery, bld.z), true, true)
     end
 end
 
@@ -666,12 +782,16 @@ NOTIFICATIONS_BY_IDX = {
                 )
             end
         end,
+        on_click=zoom_to_depot,
+    },
+    {
+        name='depot_access',
+        desc='Warns when merchants, or wagons of a coming caravan, have no path to your trade depot.',
+        default=true,
+        dwarf_fn=get_depot_access_warning,
         on_click=function()
-            local bld = get_active_depot()
-            if bld then
-                dfhack.gui.revealInDwarfmodeMap(
-                    xyz2pos(bld.centerx, bld.centery, bld.z), true, true)
-            end
+            wagon_access_cache = {} -- check again, in case the player just cleared the path
+            zoom_to_depot()
         end,
     },
     {
@@ -891,5 +1011,6 @@ dfhack.onStateChange['internal/notify/notifications'] = function(event)
     then
         Cache_nemesis_all:invalidate()
         invalidate_stuck_invasion_cache()
+        wagon_access_cache = {}
     end
 end
