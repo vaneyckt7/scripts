@@ -197,10 +197,44 @@ end
 -- history is a list of previously run commands, most recent at history[#history]
 history = history or init_history()
 
+-- names of the tools that have capital letters, listed on first use and again after a world loads or a command runs,
+-- since both can add tools. global, so that an open launcher keeps sharing it when the script runs again
+names_with_capitals = nil
+
+dfhack.onStateChange['gui/launcher'] = function(sc)
+    if sc == SC_WORLD_LOADED then names_with_capitals = nil end
+end
+
+-- helpdb is case sensitive, so names that match the given lower case string only through their capital letters
+-- have to be found separately, e.g. "RemoteFortressReader" for "reader"
+local function find_names_with_capitals(str)
+    if not names_with_capitals then
+        names_with_capitals = {}
+        for _,name in ipairs(helpdb.search_entries()) do
+            if name:lower() ~= name then table.insert(names_with_capitals, name) end
+        end
+    end
+    local names = {}
+    for _,name in ipairs(names_with_capitals) do
+        if name:lower():find(str, 1, true) then
+            table.insert(names, name)
+        end
+    end
+    return names
+end
+
+-- if the first word is the name of a tool in any casing, returns the name as the tool spells it.
+-- otherwise, returns the word in lower case
 local function get_first_word(text)
     local word = text:trim():split(' +')[1]
     if word:startswith(':') then word = word:sub(2) end
-    return word:lower()
+    if helpdb.is_entry(word) then return word end
+    word = word:lower()
+    if helpdb.is_entry(word) or helpdb.is_tag(word) then return word end
+    for _,name in ipairs(find_names_with_capitals(word)) do
+        if name:lower() == word then return name end
+    end
+    return word
 end
 
 local function get_command_count(command)
@@ -1073,7 +1107,10 @@ local function add_top_related_entries(entries, entry, n)
 end
 
 function LauncherUI:update_autocomplete(firstword)
-    local includes = {str=firstword, types='command'}
+    local lower_firstword = firstword:lower()
+    local strs = find_names_with_capitals(lower_firstword)
+    table.insert(strs, lower_firstword)
+    local includes = {str=strs, types='command'}
     local excludes = {}
     if helpdb.is_tag(firstword) then
         includes = {tag=firstword, types='command'}
@@ -1107,7 +1144,9 @@ function LauncherUI:update_autocomplete(firstword)
         self.subviews.autocomplete_label:setText{{text='Matching tools', pen=COLOR_GREY}}
     end
 
-    self.subviews.autocomplete:set_options(entries, found)
+    -- if the casing is wrong, leave the tool unselected so that the first Tab selects it and corrects the casing
+    local typed_word = self.subviews.editfield.text:trim():split(' +')[1]
+    self.subviews.autocomplete:set_options(entries, found and typed_word:endswith(firstword))
 end
 
 function LauncherUI:on_edit_input(text, show_help)
@@ -1174,6 +1213,7 @@ function LauncherUI:run_command(reappear, command)
     end
 
     self.subviews.edit:set_text('')
+    names_with_capitals = nil
     self.subviews.help:add_output(output, clear)
 
     if not reappear then
