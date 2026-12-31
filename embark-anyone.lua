@@ -13,8 +13,8 @@ function embarkAnyone()
    end
 
    local viewscreen = dfhack.gui.getDFViewscreen(true)
-   if viewscreen._type ~= df.viewscreen_choose_start_sitest then
-      qerror("This script can only be used on the embark screen!")
+   if not dfhack.gui.matchFocusString('choose_start_site/ChooseCiv', viewscreen) then
+      qerror('Click "Choose origin civilization" on the zoomed-out embark map before running this script!')
    end
 
    local choices, existing_civs = {}, {}
