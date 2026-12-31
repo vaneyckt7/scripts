@@ -31,6 +31,7 @@ Template for new versions:
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `gui/gm-unit`: new syndromes editor lists a unit's syndromes and adds or removes them
+- `gui/notify`: new notification (disabled by default) that counts and zooms to your citizens and residents who are outside the `gui/civ-alert` burrows while enemies are on the map
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

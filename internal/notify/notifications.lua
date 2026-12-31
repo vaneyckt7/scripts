@@ -173,6 +173,37 @@ local function for_injured(fn, reverse)
     end, fn, reverse)
 end
 
+-- the fort's inside is the set of burrows chosen in gui/civ-alert, which always uses the second alert in the list
+local function get_inside_burrows()
+    local alerts = df.global.plotinfo.alerts.list
+    local burrows = {}
+    if #alerts < 2 then return burrows end
+    for _, id in ipairs(alerts[1].burrows) do
+        table.insert(burrows, df.burrow.find(id)) -- no-op if the burrow no longer exists
+    end
+    return burrows
+end
+
+local function for_outside_fort(fn, reverse)
+    local burrows = get_inside_burrows()
+    for_iter(dfhack.units.getCitizens(), function(unit)
+        local pos = xyz2pos(dfhack.units.getPosition(unit))
+        for _, burrow in ipairs(burrows) do
+            if dfhack.burrows.isAssignedTile(burrow, pos) then return false end
+        end
+        return true
+    end, fn, reverse)
+end
+
+local function is_under_attack()
+    for _, for_fn in ipairs{for_invader, for_hostile, for_agitated_creature} do
+        local found = false
+        for_fn(function() found = true return true end)
+        if found then return true end
+    end
+    return false
+end
+
 function count_units(for_fn, which)
     local count = 0
     for_fn(function() count = count + 1 end)
@@ -769,6 +800,20 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=curry(count_units, for_hostile, 'hostile'),
         on_click=curry(zoom_to_next, for_hostile),
+    },
+    {
+        name='outside_fort',
+        desc='Counts your people outside the gui/civ-alert burrows while enemies are on the map.',
+        default=false,
+        dwarf_fn=function()
+            if not is_under_attack() then return end
+            local count = 0
+            for_outside_fort(function() count = count + 1 end)
+            if count > 0 then
+                return ('%d %s outside the fort'):format(count, count == 1 and 'person' or 'people')
+            end
+        end,
+        on_click=curry(zoom_to_next, for_outside_fort),
     },
     {
         name='warn_nuisance',
