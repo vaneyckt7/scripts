@@ -68,6 +68,7 @@ Template for new versions:
 - `warn-stranded`: new ``Recompute pathing`` button in the dialog makes DF recompute its walkability map, for citizens who are only stranded because that map is wrong
 - `gui/mass-remove`: the window and the docs now say that walls, floors, ramps, stairs, fortifications, and tracks are removed with the ``Constructions`` filter
 - `gui/unit-syndromes`: start with the selected unit, if there is one, and also list the unit's past syndromes
+- `gui/quickfort`: undo now removes the last placement of the loaded blueprint, even if the mouse has moved since; if there is none, it undoes at the current position as before
 
 ## Removed
 
