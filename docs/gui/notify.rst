@@ -28,3 +28,15 @@ the target. If there are multiple targets, each successive click on the
 notification (or press of the :kbd:`Enter` key) will zoom to the next target.
 You can also shift click (or press :kbd:`Shift`:kbd:`Enter`) to zoom to the
 previous target.
+
+People outside the fort
+-----------------------
+
+The ``outside_fort`` notification is disabled by default. While there are
+visible invaders, other hostiles, or agitated animals on the map, it shows how
+many of your citizens and residents (including soldiers) are outside your fort.
+Click on it to zoom to each of them in turn.
+
+"Inside" is every tile of the burrows that you select in `gui/civ-alert`. The
+civilian alert itself does not need to be active. If no burrow is selected
+there, everyone counts as outside.
