@@ -76,6 +76,7 @@ Template for new versions:
 - `gui/quickfort`: undo now removes the last placement of the loaded blueprint, even if the mouse has moved since; if there is none, it undoes at the current position as before
 - `justice`: ``justice pardon`` now also cancels beatings and hammerings, and ``justice list`` shows them
 - `gui/notify`: when stranded citizens are detected, make DF recompute its walkability map (at most once every 5 days of game time), which frees citizens who were only stranded because that map was wrong
+- `gui/quickfort`: show the total dimensions of the blueprint and mark the corners of the area it covers across all z-levels
 
 ## Removed
 

@@ -284,9 +284,9 @@ end
 Quickfort = defclass(Quickfort, widgets.Window)
 Quickfort.ATTRS {
     frame_title='Quickfort',
-    frame={w=34, h=44, r=2, t=18},
+    frame={w=34, h=45, r=2, t=18},
     resizable=true,
-    resize_min={h=32},
+    resize_min={h=33},
     autoarrange_subviews=true,
     autoarrange_gap=1,
     filter='',
@@ -322,6 +322,9 @@ function Quickfort:init()
             widgets.Label{
                 text={'Blueprint tiles: ',
                     {text=self:callback('get_total_tiles')}}},
+            widgets.Label{
+                text={'Dimensions:      ',
+                    {text=self:callback('get_dimensions')}}},
             widgets.Label{
                 text={'Invalid tiles:   ',
                     {text=self:callback('get_invalid_tiles')}},
@@ -518,6 +521,12 @@ function Quickfort:get_total_tiles()
     return tostring(self.saved_preview.total_tiles)
 end
 
+function Quickfort:get_dimensions()
+    local b = self.total_bounds
+    if not b then return '0x0x0' end
+    return ('%dx%dx%d'):format(b.x2-b.x1+1, b.y2-b.y1+1, b.z2-b.z1+1)
+end
+
 function Quickfort:has_invalid_tiles()
     return self:get_invalid_tiles() ~= '0'
 end
@@ -687,6 +696,7 @@ end
 function Quickfort:refresh_preview()
     local ctx = self:run_quickfort_command('run', false, 4, true, true, self.saved_cursor, get_modifiers())
     self.saved_preview = ctx.preview
+    self.total_bounds = quickfort_preview.get_total_bounds(ctx.preview.bounds)
     self.has_dig = ctx.stats.dig_designated
 end
 
@@ -697,6 +707,19 @@ local GOOD_PEN = to_pen{ch='x', fg=COLOR_GREEN,
                         tile=dfhack.screen.findGraphicsTile('CURSORS', 1, 2)}
 local BAD_PEN = to_pen{ch='X', fg=COLOR_RED,
                        tile=dfhack.screen.findGraphicsTile('CURSORS', 3, 0)}
+local CORNER_PEN = to_pen{ch='+', fg=COLOR_YELLOW,
+                          tile=dfhack.screen.findGraphicsTile('CURSORS', 0, 22)}
+
+-- marks the corners of the entire blueprint on every level that it spans
+function Quickfort:render_corners()
+    local b, z = self.total_bounds, df.global.window_z
+    if not b or z < b.z1 or z > b.z2 then return end
+    for _,x in ipairs{b.x1, b.x2} do
+        for _,y in ipairs{b.y1, b.y2} do
+            guidm.renderMapOverlay(function() return CORNER_PEN end, {x1=x, x2=x, y1=y, y2=y})
+        end
+    end
+end
 
 function Quickfort:onRenderFrame(dc, rect)
     Quickfort.super.onRenderFrame(self, dc, rect)
@@ -717,8 +740,11 @@ function Quickfort:onRenderFrame(dc, rect)
         self.dirty = false
     end
 
+    -- blueprint tiles are drawn over the corners
+    self:render_corners()
+
     local tiles = self.saved_preview.tiles
-    if not tiles[cursor.z] then return end
+    if not tiles[df.global.window_z] then return end
 
     local function get_overlay_pen(pos)
         if same_xyz(pos, self.saved_cursor) then return CURSOR_PEN end
@@ -727,7 +753,7 @@ function Quickfort:onRenderFrame(dc, rect)
         return preview_tile and GOOD_PEN or BAD_PEN
     end
 
-    guidm.renderMapOverlay(get_overlay_pen, self.saved_preview.bounds[cursor.z])
+    guidm.renderMapOverlay(get_overlay_pen, self.saved_preview.bounds[df.global.window_z])
 end
 
 function Quickfort:onInput(keys)

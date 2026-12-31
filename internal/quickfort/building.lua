@@ -433,6 +433,7 @@ function crop_to_bounds(ctx, buildings)
     for _, b in ipairs(buildings) do
         if not b.pos then goto continue end
         local prev_oob, db_entry = out_of_bounds_tiles, b.db_entry
+        quickfort_preview.expand_bounds(ctx, b.pos, b.width, b.height)
         -- if zlevel is out of bounds, the whole extent is out of bounds
         if not bounds:is_on_map_z(b.pos.z) then
             out_of_bounds_tiles = out_of_bounds_tiles +

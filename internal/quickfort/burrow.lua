@@ -163,6 +163,7 @@ function do_run_impl(zlevel, grid, ctx, invert)
                 pos.x = math.min(pos.x, pos.x + extent.width + 1)
                 pos.y = math.min(pos.y, pos.y + extent.height + 1)
             end
+            quickfort_preview.expand_bounds(ctx, pos, math.abs(extent.width), math.abs(extent.height))
             for extent_x=1,math.abs(extent.width) do
                 for extent_y=1,math.abs(extent.height) do
                     local extent_pos = xyz2pos(
