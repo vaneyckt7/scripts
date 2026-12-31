@@ -13,6 +13,11 @@ Planned buildings, constructions, stockpiles, and zones will be removed
 immediately. Built buildings and constructions will be designated for
 deconstruction.
 
+Turn on Protect masterwork to keep constructions that have a masterwork
+engraving (on the construction itself or on the floor on top of a constructed
+wall) and buildings and furniture that are made with an artifact, a masterwork
+item, or an item with a masterwork decoration.
+
 Usage
 -----
 
