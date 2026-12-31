@@ -214,7 +214,8 @@ continue to irritate nature down there, this mod will ensure that the number of
 active cavern invaders, cumulative across all cavern levels, never exceeds the
 value set for ``Cavern dweller maximum attackers``. This prevents excessive FPS
 loss during gameplay and keeps the number of creatures milling around outside
-your gates (or hidden in the shadows) to a reasonable number.
+your gates (or hidden in the shadows) to a reasonable number. Once per season,
+it also removes the cavern invaders that arrived more than a season ago.
 
 The monitor
 ~~~~~~~~~~~
@@ -293,7 +294,9 @@ except for ``monitor`` are enabled by default. Available features are:
     Manage cavern invasion frequency.
 ``cap-invaders``
     Ensure the number of live invaders in the caverns does not exceed the
-    configured maximum.
+    configured maximum, and remove invaders that arrived more than a season
+    ago. Invaders that you keep in a cage or on a chain are left alone, but
+    captives that you release count as invaders again.
 ``monitor``
     Display a panel on the main map showing your chances of an
     irritation-related attack on the surface and in the caverns. See
@@ -307,4 +310,5 @@ Caveat
 If a cavern invasion causes the number of active attackers to exceed the
 maximum, this mod will gently redirect the excess cavern invaders towards
 oblivion as they enter the map. You may notice some billowing smoke near the
-edge of the map as the surplus invaders are lovingly vaporized.
+edge of the map as the surplus invaders are lovingly vaporized. Invaders that
+have been around for more than a season meet the same fate, wherever they are.

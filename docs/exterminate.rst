@@ -67,6 +67,7 @@ Methods
     this way will not leave a corpse behind, but any items they were carrying
     will still drop.
 :disintegrate: Vaporize the unit and destroy any items they were carrying.
+    Items stuck in the unit, such as weapons or bolts, are left behind.
 :drown: Drown the unit in water.
 :magma: Boil the unit in magma (not recommended for magma-safe creatures).
 :butcher: Will mark the units for butchering instead of killing them. This is
