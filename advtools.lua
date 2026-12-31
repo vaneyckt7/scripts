@@ -7,6 +7,7 @@ local party = reqscript('internal/advtools/party')
 OVERLAY_WIDGETS = {
     conversation=convo.AdvRumorsOverlay,
     fastcombat=fastcombat.AdvCombatOverlay,
+    party=party.AdvPartyOverlay,
 }
 
 if dfhack_flags.module then

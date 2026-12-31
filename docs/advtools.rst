@@ -48,3 +48,10 @@ giving you the option not to skip the announcements. Skip keys are left mouse cl
 the SELECT button, the movement keys and combat-related keys that don't bring up a
 menu (such as bump attack). If clicking to skip past combat, it will only skip the
 announcements if you're clicking outside the announcements panel.
+
+``advtools.party``
+~~~~~~~~~~~~~~~~~~
+
+When enabled, this overlay will add a button to the companions menu that opens
+the same list as ``advtools party``. The button only appears when you have extra
+party members to choose from.

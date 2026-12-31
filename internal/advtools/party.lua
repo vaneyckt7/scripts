@@ -1,7 +1,9 @@
 --@ module=true
 
 local dialogs = require('gui.dialogs')
+local overlay = require('plugins.overlay')
 local utils = require('utils')
+local widgets = require('gui.widgets')
 
 local makeown = reqscript('makeown')
 
@@ -18,9 +20,13 @@ local function addToCoreParty(nemesis)
     end
     -- Adds them to unretire list
     nemesis.flags.ADVENTURER = true
+    local unit = df.unit.find(nemesis.figure.unit_id)
+    -- An open companions menu keeps its own copy of the core party, one entry per companion
+    local menu = df.global.game.main_interface.adventure.companions
+    local companion_idx = menu.open and utils.linear_index(menu.companion, unit)
+    if companion_idx then menu.companion_party_nem[companion_idx] = nemesis end
 
     -- Make sure they're no longer nameless
-    local unit = df.unit.find(nemesis.figure.unit_id)
     makeown.name_unit(unit)
     if not nemesis.figure.name.has_name then
         local old_name = nemesis.figure.name
@@ -29,7 +35,7 @@ local function addToCoreParty(nemesis)
     end
 end
 
-local function showExtraPartyPrompt()
+local function getExtraPartyChoices()
     local choices = {}
     for _, histfig_id in ipairs(df.global.adventure.interactions.party_extra_members) do
         local hf = df.historical_figure.find(histfig_id)
@@ -40,12 +46,43 @@ local function showExtraPartyPrompt()
         table.insert(choices, {text=name, nemesis=nemesis, search_key=dfhack.toSearchNormalized(name)})
         ::continue::
     end
+    return choices
+end
+
+local function showExtraPartyPrompt()
     dialogs.showListPrompt('party', 'Select someone to add to your "Core Party" (able to assume control, able to unretire):', COLOR_WHITE,
-        choices, function(id, choice)
+        getExtraPartyChoices(), function(id, choice)
             addToCoreParty(choice.nemesis)
         end, nil, nil, true)
 end
 
 function run()
     showExtraPartyPrompt()
+end
+
+-- Overlay
+AdvPartyOverlay = defclass(AdvPartyOverlay, overlay.OverlayWidget)
+AdvPartyOverlay.ATTRS{
+    desc='Adds a button to the companions menu for adding members to your core party.',
+    default_enabled=true,
+    viewscreens='dungeonmode/Companions',
+    default_pos={x=1, y=-5},
+    frame={h=1},
+}
+
+function AdvPartyOverlay:init()
+    self:addviews{
+        widgets.TextButton{
+            frame={t=0, r=0, w=27},
+            label='Add to core party',
+            key='CUSTOM_CTRL_A',
+            on_activate=showExtraPartyPrompt,
+            visible=function() return #getExtraPartyChoices() > 0 end,
+        },
+    }
+end
+
+function AdvPartyOverlay:preUpdateLayout(parent_rect)
+    -- the companions menu is 91 tiles wide and centered; the button ends 29 tiles from its left edge
+    self.frame.w = (parent_rect.width - 91) // 2 + 29
 end
