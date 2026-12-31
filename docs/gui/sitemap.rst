@@ -13,6 +13,10 @@ target with follow mode. If you are zooming to a location and the location has
 multiple zones attached to it, clicking again will zoom to each component zone
 in turn.
 
+On the ``Creatures`` tab, click on ``Group`` (or hit :kbd:`Ctrl`:kbd:`F`) to
+choose from the civilizations, religions, guilds, and other groups that the
+listed units belong to and show only the members of that group.
+
 Locations are attached to a site, so if you're in adventure mode, you must
 enter a site before searching for locations. For worldgen sites, many locations
 are not attached to a zone, so it does not have a specific map location and
