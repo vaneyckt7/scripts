@@ -382,7 +382,7 @@ function SitemapToolbarOverlay:init()
 
     self:addviews{
         widgets.Panel{
-            frame={t=0, l=0, w=27, h=6},
+            frame={t=0, r=0, w=27, h=6},
             frame_style=gui.FRAME_PANEL,
             frame_background=gui.CLEAR_PEN,
             frame_inset={l=1, r=1},
@@ -437,7 +437,18 @@ function SitemapToolbarOverlay:onInput(keys)
     return SitemapToolbarOverlay.super.onInput(self, keys)
 end
 
-OVERLAY_WIDGETS = {toolbar=SitemapToolbarOverlay}
+AdvSitemapToolbarOverlay = defclass(AdvSitemapToolbarOverlay, SitemapToolbarOverlay)
+AdvSitemapToolbarOverlay.ATTRS{
+    desc='Adds a button to the left of the adventure mode toolbar for launching gui/sitemap.',
+    default_pos={x=8, y=-1},
+    viewscreens='dungeonmode/Default',
+    frame={w=28, h=17}, -- tall enough for the tooltip to open above the gui/notify panel
+}
+
+OVERLAY_WIDGETS = {
+    toolbar=SitemapToolbarOverlay,
+    adv_toolbar=AdvSitemapToolbarOverlay,
+}
 
 
 if dfhack_flags.module then
