@@ -49,6 +49,7 @@ Template for new versions:
 - `gui/teleport`: merchants riding a wagon and the animals pulling it are no longer selected, since the game puts them back as soon as the wagon moves; they still move with their wagon
 - `gui/teleport`: riders stay mounted when they are teleported together with their mount
 - `exterminate`: the ``disintegrate`` method no longer destroys items stuck in the unit, such as weapons or bolts; this also applies to `agitation-rebalance` and `fix/wildlife`
+- `full-heal`: units brought back to life with ``-r`` are no longer reported as missing or found dead after a death that nobody saw
 
 ## Misc Improvements
 - `gui/unit-syndromes`: syndromes without a name also show their class or first effect (e.g. "Mystery: ZOMBIE")
