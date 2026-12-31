@@ -55,6 +55,9 @@ Examples
 ``item hide -t boulder --scattered``
     Hide all scattered boulders, i.e. those that are not in stockpiles.
 
+``item dump -t boulder --non-economic``
+    Mark all boulders of stone without a special use for dumping.
+
 ``item unhide``
     Makes all hidden items visible again.
 
@@ -104,6 +107,17 @@ Options
     Filter by material category of the material item is made out of (e.g.,
     "metal"). Use ``:lua @df.dfhack_material_category`` to get a list of all
     material categories.
+
+``--economic``
+    Only include items made of economic stone: ores, flux, coal, obsidian, and
+    all other stone that the game lists under "Economic stone" on the "Stone
+    use" tab of the labor screen. It does not matter whether you have allowed
+    that stone for non-economic jobs.
+
+``--non-economic``
+    Only include items made of stone that is not economic. Items that are not
+    made of stone match neither this option nor ``--economic``. As with
+    ``--mat-category stone``, ceramics, glazes, and plaster count as stone.
 
 ``-w``, ``--min-wear <integer>``
     Only include items whose wear/damage level is at least ``integer``. Useful
@@ -201,6 +215,11 @@ the filter is described.
 
 * ``condition_matcat(tab, match, negate)``
     Corresponds to ``--mat-category <match>``.
+
+* ``condition_economic(tab, negate)``
+    Corresponds to ``--economic``. The negated filter also selects items that
+    are not made of stone, so add ``condition_matcat(tab, 'stone')`` to get the
+    equivalent of ``--non-economic``.
 
 * ``condition_wear(tab, lower, upper, negate)``
     Selects items with wear level between ``lower`` and ``upper`` (Range 0-3,
