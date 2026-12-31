@@ -128,6 +128,22 @@ local function creature_name(race)
     return raw and dfhack.df2utf(raw.name[1]) or ('unknown creature ' .. race)
 end
 
+-- legends can refer to a race that is not in the world's raws
+function get_race_name_xml(race)
+    local raw = df.creature_raw.find(race)
+    return raw and escape_xml(dfhack.df2utf(raw.name[0])) or ('unknown creature ' .. race)
+end
+
+function get_race_id_xml(race)
+    local raw = df.creature_raw.find(race)
+    return raw and escape_xml(dfhack.df2utf(raw.creature_id:lower())) or ('unknown creature ' .. race)
+end
+
+local function write_caste(file, tag, race, caste)
+    local raw = dfhack.units.getCasteRaw(race, caste)
+    if raw then file:write("\t\t<"..tag..">"..escape_xml(dfhack.df2utf(raw.caste_id:lower())).."</"..tag..">\n") end
+end
+
 local function add_population(populations, race, count, unnumbered, label)
     if race < 0 then return end
     local key = tostring(race) .. ':' .. (label or '')
@@ -603,7 +619,7 @@ local function export_more_legends_xml()
         file:write("\t<historical_figure>\n")
         file:write("\t\t<id>"..hfV.id.."</id>\n")
         file:write("\t\t<sex>"..hfV.sex.."</sex>\n")
-        if hfV.race >= 0 then file:write("\t\t<race>"..escape_xml(dfhack.df2utf(df.creature_raw.find(hfV.race).name[0])).."</race>\n") end
+        if hfV.race >= 0 then file:write("\t\t<race>"..get_race_name_xml(hfV.race).."</race>\n") end
         file:write("\t</historical_figure>\n")
     end
     end))
@@ -619,8 +635,8 @@ local function export_more_legends_xml()
         else
             dfhack.printerr ("Unknown df.identity_type value encountered: "..tostring(idV.type)..". Please report to DFHack team.")
         end
-        if idV.race >= 0 then file:write("\t\t<race>"..(world.raws.creatures.all[idV.race].creature_id):lower().."</race>\n") end
-        if idV.race >= 0  and idV.caste >= 0 then file:write("\t\t<caste>"..(world.raws.creatures.all[idV.race].caste[idV.caste].caste_id):lower().."</caste>\n") end
+        if idV.race >= 0 then file:write("\t\t<race>"..get_race_id_xml(idV.race).."</race>\n") end
+        write_caste(file, "caste", idV.race, idV.caste)
         file:write("\t\t<birth_year>"..idV.birth_year.."</birth_year>\n")
         file:write("\t\t<birth_second>"..idV.birth_second.."</birth_second>\n")
         if idV.profession >= 0 then file:write("\t\t<profession>"..(df_enums.profession[idV.profession]):lower().."</profession>\n") end
@@ -634,8 +650,7 @@ local function export_more_legends_xml()
         file:write("\t<entity_population>\n")
         file:write("\t\t<id>"..entityPopV.id.."</id>\n")
         for raceK, raceV in ipairs(entityPopV.races) do
-            local raceName = (world.raws.creatures.all[raceV].creature_id):lower()
-            file:write("\t\t<race>"..raceName..":"..entityPopV.counts[raceK].."</race>\n")
+            file:write("\t\t<race>"..get_race_id_xml(raceV)..":"..entityPopV.counts[raceK].."</race>\n")
         end
         file:write("\t\t<civ_id>"..entityPopV.civ_id.."</civ_id>\n")
         file:write("\t</entity_population>\n")
@@ -647,7 +662,7 @@ local function export_more_legends_xml()
         file:write("\t<entity>\n")
         file:write("\t\t<id>"..entityV.id.."</id>\n")
         if entityV.race >= 0 then
-            file:write("\t\t<race>"..(world.raws.creatures.all[entityV.race].creature_id):lower().."</race>\n")
+            file:write("\t\t<race>"..get_race_id_xml(entityV.race).."</race>\n")
         end
         file:write("\t\t<type>"..(df_enums.historical_entity_type[entityV.type]):lower().."</type>\n")
         if entityV.type == df.historical_entity_type.Religion or entityV.type == df.historical_entity_type.MilitaryUnit then -- Get worshipped figures
@@ -988,7 +1003,7 @@ local function export_more_legends_xml()
                     end
                 elseif  df.history_event_hist_figure_new_petst:is_instance(event) and k == "pets" then
                     for detailK,detailV in pairs(v) do
-                        file:write("\t\t<"..k..">"..escape_xml(dfhack.df2utf(df.creature_raw.find(detailV).name[0])).."</"..k..">\n")
+                        file:write("\t\t<"..k..">"..get_race_name_xml(detailV).."</"..k..">\n")
                     end
                 elseif df.history_event_body_abusedst:is_instance(event) and (k == "abuse_data") then
                     if event.abuse_type == df.body_abuse_method_type.Impaled then
@@ -1035,11 +1050,8 @@ local function export_more_legends_xml()
                             dfhack.printerr ("Unknown df.identity_type value encountered:"..tostring (identity.type)..". Please report to DFHack team.")
                         end
                         file:write("\t\t<identity_name>"..escape_xml(dfhack.df2utf(dfhack.translation.translateName(identity.name))).."</identity_name>\n")
-                        local craw = df.creature_raw.find(identity.race)
-                        if craw then
-                            file:write("\t\t<identity_race>"..(craw.creature_id):lower().."</identity_race>\n")
-                            file:write("\t\t<identity_caste>"..(craw.caste[identity.caste].caste_id):lower().."</identity_caste>\n")
-                        end
+                        if identity.race >= 0 then file:write("\t\t<identity_race>"..get_race_id_xml(identity.race).."</identity_race>\n") end
+                        write_caste(file, "identity_caste", identity.race, identity.caste)
                     end
                 elseif df.history_event_masterpiece_created_arch_constructst:is_instance(event) and k == "building_type" then
                     file:write("\t\t<building_type>"..df_enums.building_type[v]:lower().."</building_type>\n")
@@ -1051,12 +1063,10 @@ local function export_more_legends_xml()
                     end
                 elseif k == "race" then
                     if v > -1 then
-                        file:write("\t\t<race>"..escape_xml(dfhack.df2utf(world.raws.creatures.all[v].name[0])).."</race>\n")
+                        file:write("\t\t<race>"..get_race_name_xml(v).."</race>\n")
                     end
                 elseif k == "caste" then
-                    if v > -1 then
-                        file:write("\t\t<caste>"..(world.raws.creatures.all[event.race].caste[v].caste_id):lower().."</caste>\n")
-                    end
+                    write_caste(file, "caste", event.race, v)
                 elseif k == "interaction" and df.history_event_hf_does_interactionst:is_instance(event) then
                     if #world.raws.interactions.all[v].sources > 0 then
                         local str_1 = world.raws.interactions.all[v].sources[0].hist_string_1
@@ -1140,7 +1150,7 @@ local function export_more_legends_xml()
                 elseif df.history_event_change_hf_jobst:is_instance(event) and (k == "new_job" or k == "old_job") then
                     file:write("\t\t<"..k..">"..df_enums.profession[v]:lower().."</"..k..">\n")
                 elseif df.history_event_change_creature_typest:is_instance(event) and (k == "old_race" or k == "new_race")  and v >= 0 then
-                    file:write("\t\t<"..k..">"..escape_xml(dfhack.df2utf(world.raws.creatures.all[v].name[0])).."</"..k..">\n")
+                    file:write("\t\t<"..k..">"..get_race_name_xml(v).."</"..k..">\n")
                 elseif tostring(v):find ("<") then
                     if not problem_elements[tostring(event._type)] then
                         problem_elements[tostring(event._type)] = {}
