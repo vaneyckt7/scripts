@@ -35,6 +35,7 @@ Template for new versions:
 - `item`: new ``--economic`` and ``--non-economic`` options filter by whether an item is made of economic stone
 - `gui/notify`: new notification when merchants cannot reach your trade depot, or when wagons of a coming caravan cannot
 - `gui/notify`: new notification (disabled by default) when at least half of your adult citizens are idle; click it to zoom to each of them
+- `gui/notify`: new notification for citizens whose mining, woodcutting, or hunting labor conflicts with another of those labors or with being in a squad
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

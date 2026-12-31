@@ -57,3 +57,15 @@ To use a different percentage, for example 75%, run::
 
 The change lasts until you quit the game. To keep it, add that line to your
 ``dfhack-config/init/onMapLoad.init`` file.
+
+Labor conflicts
+---------------
+
+Miners, woodcutters, hunters, and soldiers each need their own equipment, so a
+citizen who has more than one of these roles can drop or fail to pick up what
+they need. The ``labor_conflict`` notification counts these citizens. Click on
+it to zoom to each of them in turn, then remove them from the squad or from work
+details until they have only one of these roles. While `autolabor` or
+`labormanager` is enabled, it can give a labor back after you remove it. If that
+happens, remove the citizen from the squad, or from the work detail that you
+assigned them to yourself.
