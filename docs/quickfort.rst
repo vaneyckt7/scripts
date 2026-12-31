@@ -70,7 +70,8 @@ Usage
 
 :run:     Applies the blueprint at your current in-game cursor position.
 :orders:  Uses the manager interface to queue up workorders to manufacture items
-          needed by the specified blueprint(s).
+          needed by the specified blueprint(s). Orders for traction benches
+          wait until enough tables, mechanisms, and ropes or chains are in stock.
 :undo:    Applies the inverse of the specified blueprint. Dig tiles are
           undesignated, buildings are canceled or scheduled for destruction
           (depending on their construction status), and stockpiles/zones are
