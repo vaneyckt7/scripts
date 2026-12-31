@@ -16,6 +16,11 @@ on the map yet, so you if you select an area and see a marker that indicates
 that a unit is selected, but you don't see the unit itself, this is likely what
 it is. You can still teleport these units while they are hidden.
 
+Merchants riding a wagon and the animals pulling it can't be selected, since the
+game would put them back as soon as the wagon moves. Teleport the wagon itself,
+and they will move with it. Other riders stay mounted if you select their mount
+too.
+
 Usage
 -----
 
