@@ -40,3 +40,20 @@ Click on it to zoom to each of them in turn.
 "Inside" is every tile of the burrows that you select in `gui/civ-alert`. The
 civilian alert itself does not need to be active. If no burrow is selected
 there, everyone counts as outside.
+
+Idle citizens
+-------------
+
+The ``idle_citizens`` notification is disabled by default. It appears when at
+least half of your adult citizens are idle. Citizens count as idle if they have
+no job and could take one, even if they are socializing in the meantime.
+Children, residents, soldiers who are training or following orders, migrants
+who have only just arrived, and citizens who are unconscious, depressed,
+oblivious, or throwing a tantrum do not count as idle.
+
+To use a different percentage, for example 75%, run::
+
+    :lua reqscript('internal/notify/notifications').idle_threshold_percent=75
+
+The change lasts until you quit the game. To keep it, add that line to your
+``dfhack-config/init/onMapLoad.init`` file.
