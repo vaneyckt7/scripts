@@ -173,6 +173,14 @@ local function for_injured(fn, reverse)
     end, fn, reverse)
 end
 
+local function for_labor_conflict(fn, reverse)
+    for_iter(dfhack.units.getCitizens(true), function(unit)
+        local labors = unit.status.labors
+        local num_conflicting = (labors.MINE and 1 or 0) + (labors.CUTWOOD and 1 or 0) + (labors.HUNT and 1 or 0)
+        return num_conflicting > 1 or num_conflicting == 1 and unit.military.squad_id ~= -1
+    end, fn, reverse)
+end
+
 function count_units(for_fn, which)
     local count = 0
     for_fn(function() count = count + 1 end)
@@ -804,6 +812,13 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=curry(injured_units, for_injured, 'injured citizen'),
         on_click=curry(zoom_to_next, for_injured),
+    },
+    {
+        name='labor_conflict',
+        desc='Counts citizens with two or more of: mining, woodcutting, hunting, squad membership.',
+        default=true,
+        dwarf_fn=curry(count_units, for_labor_conflict, 'labor conflict'),
+        on_click=curry(zoom_to_next, for_labor_conflict),
     },
     {
         name='labor_starvation',
