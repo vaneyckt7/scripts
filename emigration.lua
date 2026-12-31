@@ -82,7 +82,8 @@ function desert(u,method,civ)
     dfhack.gui.showAnnouncement(line, COLOR_WHITE)
 end
 
-function canLeave(unit)
+-- walk_groups: the walkable groups from which the unit can leave
+function canLeave(unit, walk_groups)
     if not unit.status.current_soul then
         return false
     end
@@ -90,24 +91,26 @@ function canLeave(unit)
     return dfhack.units.isActive(unit) and
         dfhack.units.isCitizen(unit) and
         not dfhack.units.getNoblePositions(unit) and
-        not unit.flags1.chained and
+        unit_link_utils.isFreeInWalkGroups(unit, walk_groups) and
         unit.military.squad_id == -1 and
         not dfhack.units.isBaby(unit) and
         not dfhack.units.isChild(unit)
 end
 
-function checkForDeserters(method,civ_id)
+function checkForDeserters(method,civ_id,walk_groups)
     local allUnits = df.global.world.units.active
     for i=#allUnits-1,0,-1 do   -- search list in reverse
         local u = allUnits[i]
-        if canLeave(u) and math.random(100) > desireToStay(u,method,civ_id) then
+        if canLeave(u, walk_groups) and math.random(100) > desireToStay(u,method,civ_id) then
             desert(u,method,civ_id)
         end
     end
 end
 
 function checkmigrationnow()
-    local merchant_civ_ids = {} --as:number[]
+    local edge_groups = unit_link_utils.getEdgeWalkGroups()
+    local surface_edge_groups = unit_link_utils.getEdgeWalkGroups(true)
+    local merchants = {} --as:df.unit[]
     local allUnits = df.global.world.units.active
     for i=0, #allUnits-1 do
         local unit = allUnits[i]
@@ -115,22 +118,31 @@ function checkmigrationnow()
         and dfhack.units.isActive(unit)
         and not dfhack.units.isOpposedToLife(unit)
         and not unit.flags1.tame
+        and unit_link_utils.isFreeInWalkGroups(unit, surface_edge_groups)
         then
-            if unit.flags1.merchant then table.insert(merchant_civ_ids, unit.civ_id) end
+            if unit.flags1.merchant then table.insert(merchants, unit) end
         end
     end
 
-    if #merchant_civ_ids == 0 then
-        checkForDeserters('wild', df.global.plotinfo.main.fortress_entity.entity_links[0].target)
-    else
-        for _, civ_id in pairs(merchant_civ_ids) do checkForDeserters('merchant', civ_id) end
+    for _, merchant in ipairs(merchants) do
+        -- emigrants must be able to reach the merchant
+        local merchant_group = dfhack.maps.getWalkableGroup(merchant.pos)
+        checkForDeserters('merchant', merchant.civ_id, {[merchant_group]=true})
+        edge_groups[merchant_group] = nil -- dwarves who can reach merchants do not leave alone
     end
+    checkForDeserters('wild', df.global.plotinfo.main.fortress_entity.entity_links[0].target, edge_groups)
 
     state.last_cycle_tick = dfhack.world.ReadCurrentTick() + TICKS_PER_YEAR * dfhack.world.ReadCurrentYear()
 end
 
-local function event_loop()
+function event_loop()
     if not state.enabled then return end
+
+    if df.global.world.reindex_pathfinding then
+        -- e.g. a door was locked while paused: the walkable groups are out of date until the game runs again
+        dfhack.timeout(1, 'ticks', event_loop)
+        return
+    end
 
     local current_tick = dfhack.world.ReadCurrentTick() + TICKS_PER_YEAR * dfhack.world.ReadCurrentYear()
     if current_tick - state.last_cycle_tick < TICKS_PER_MONTH then
@@ -138,6 +150,7 @@ local function event_loop()
         dfhack.timeout(timeout_ticks, 'ticks', event_loop)
     else
         checkmigrationnow()
+        persist_state()
         dfhack.timeout(1, 'months', event_loop)
     end
 end

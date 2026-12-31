@@ -192,6 +192,7 @@ end
 ---@param nobleList { unit: df.unit, site: df.world_site }[]
 ---@param fortEnt df.historical_entity
 local function listNoblesFound(nobleList, fortEnt)
+    local edgeGroups = unit_link_utils.getEdgeWalkGroups()
     for _, record in ipairs(nobleList) do
         local unit = record.unit
         local site = record.site
@@ -209,6 +210,11 @@ local function listNoblesFound(nobleList, fortEnt)
                 or "unknown squad"
 
             unitMsg = "! "..unitMsg.." - soldier in "..squadName
+            goto print
+        end
+
+        if not unit_link_utils.isFreeInWalkGroups(unit, edgeGroups) then
+            unitMsg = "! "..unitMsg.." - cannot walk off the map"
             goto print
         end
 
@@ -265,11 +271,18 @@ local function main()
         return
     end
 
+    -- e.g. a door was locked while paused: the walkable groups are out of date until the game runs again
+    if df.global.world.reindex_pathfinding then
+        print("! Paths on the map may be out of date. Unpause for a moment, then try again.")
+        if not options.list then return end
+    end
+
     if options.list then
         listNoblesFound(freeloaders, fortEnt)
         return
     end
 
+    local edgeGroups = unit_link_utils.getEdgeWalkGroups()
     for _, record in ipairs(freeloaders) do
         local noble = record.unit
         local site = record.site
@@ -281,6 +294,9 @@ local function main()
             goto continue
         elseif isSoldier(noble) then
             print("! "..nobleName.." is in a squad! Unassign unit and try again.")
+            goto continue
+        elseif not unit_link_utils.isFreeInWalkGroups(noble, edgeGroups) then
+            print("! "..nobleName.." cannot walk off the map! Try again when they can.")
             goto continue
         end
 

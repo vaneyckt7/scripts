@@ -13,13 +13,17 @@ Dwarves who can leave in friendly company (e.g. a dwarven merchant caravan) will
 choose to do so, but extremely stressed dwarves can choose to leave alone, or
 even in the company of a visiting elven bard!
 
+Dwarves only leave if they can walk to the edge of the map, on the surface or
+underground. To leave with merchants, they must be able to walk to those merchants.
+
 The check is made monthly. A happy dwarf (i.e. with negative stress) will never
 emigrate.
 
 The tool also supports ``nobles``, a manually-invoked command that makes nobles
 emigrate to their rightful land of rule. No more freeloaders making inane demands!
 Nobles assigned to squads or to fort administrator positions will not be emigrated.
-Remove their assignments before retrying. Nobles holding elected positions
+Remove their assignments before retrying. Nobles who cannot walk to the edge of
+the map will not be emigrated either. Nobles holding elected positions
 (i.e. mayors) may be emigrated, but will be marked with a ``*`` icon when listed.
 
 Usage

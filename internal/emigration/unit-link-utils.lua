@@ -185,6 +185,39 @@ function removeUnitAssociations(unit)
     end
 end
 
+-- Walkable groups that contain a tile on the edge of the map, where units can leave.
+---@param surfaceOnly? boolean Leave out underground edges, where merchants are not known to leave
+---@return table<number, boolean>
+function getEdgeWalkGroups(surfaceOnly)
+    local edge = df.global.plotinfo.map_edge
+    local x_count, y_count = dfhack.maps.getTileSize()
+    local groups = {}
+    local function add_groups(xs, ys, zs)
+        for i, x in ipairs(xs) do
+            local y = ys[i]
+            if x == 0 or y == 0 or x == x_count-1 or y == y_count-1 then
+                groups[dfhack.maps.getWalkableGroup(xyz2pos(x, y, zs[i]))] = true
+            end
+        end
+    end
+    add_groups(edge.surface_x, edge.surface_y, edge.surface_z)
+    if not surfaceOnly then
+        for layer, xs in ipairs(edge.layer_x) do
+            add_groups(xs, edge.layer_y[layer], edge.layer_z[layer])
+        end
+    end
+    groups[0] = nil -- not walkable
+    return groups
+end
+
+---@param unit df.unit
+---@param walkGroups table<number, boolean>
+---@return boolean
+function isFreeInWalkGroups(unit, walkGroups)
+    return not unit.flags1.caged and not unit.flags1.chained and
+        walkGroups[dfhack.maps.getWalkableGroup(unit.pos)] or false
+end
+
 ---@param unit      df.unit
 ---@param civId     number
 ---@param leaveNow  boolean Decides if unit leaves immediately or with merchants
