@@ -67,6 +67,7 @@ Template for new versions:
 - `dead-noble`: fix error in ``dead-noble trace`` after the whereabouts check
 - `devel/query`: fix error when ``--debugdata`` shows a structure, and show the help when no selection is given
 - `repeat`: ``repeat --help`` now shows the help instead of ``nil``
+- `modtools/spawn-liquid`, `gui/liquids`: spawned liquid starts to flow right away instead of sometimes hanging in place
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
