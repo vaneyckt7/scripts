@@ -38,6 +38,7 @@ Template for new versions:
 - `gui/design`: new "Dig or construct as needed" option for stairs, ramps, and buildings: digs where there is rock or soil to dig and constructs everywhere else
 - `immortal-cravings`: new ``visitors`` setting (``immortal-cravings visitors yes``) that lets visitors satisfy their needs for food and drink too
 - `diplomacy`: ``diplomacy others <peace|war>`` sets the relationships between all other civilizations
+- `gui/control-panel`: new "Hide hotkeys in DFHack windows and overlays" preference for players who only use the mouse. The hotkeys still work
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

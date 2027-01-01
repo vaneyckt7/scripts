@@ -649,6 +649,7 @@ function Design:init()
                         widgets.HotkeyLabel{
                             frame={t=0, l=1},
                             key=option.keys[2],
+                            can_hide_key=false, -- part of a row of keys
                             label=function() return ('%s: %d'):format(option.name, option.value) end,
                             enabled=function()
                                 if option.enabled then
@@ -722,6 +723,7 @@ function Design:init()
                 },
                 widgets.HotkeyLabel {
                     key='CUSTOM_V',
+                    can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
                     label=function()
                         local msg='Add: '
                         local shape = self.subviews.shape:getOptionValue()
@@ -759,6 +761,7 @@ function Design:init()
                         widgets.HotkeyLabel{
                             frame={t=0, l=1},
                             key='STRING_A041',
+                            can_hide_key=false, -- part of a row of keys
                             label='Rotate',
                             auto_width=true,
                             enabled=function() return #self.marks > 1 end,
@@ -774,6 +777,7 @@ function Design:init()
                         widgets.HotkeyLabel {
                             frame={t=0, l=15},
                             key='STRING_A061',
+                            can_hide_key=false, -- part of a row of keys
                             label='Flip',
                             auto_width=true,
                             enabled=function() return #self.marks > 1 end,
@@ -839,6 +843,7 @@ function Design:init()
                 widgets.HotkeyLabel {
                     frame={l=1},
                     key='CUSTOM_SHIFT_M',
+                    can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
                     label='Commit mirror changes',
                     on_activate=function()
                         self.marks = self:get_mirrored_points(self.marks)
@@ -883,6 +888,7 @@ function Design:init()
                         widgets.HotkeyLabel{
                             frame={b=0, l=0},
                             key='SELECT',
+                            can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
                             label='Commit shape to the map',
                             enabled=function() return #self.marks >= self.subviews.shape:getOptionValue().min_points end,
                             on_activate=function()

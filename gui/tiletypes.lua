@@ -1373,6 +1373,7 @@ function TileConfig:changeStone(stone_index)
     local base_label = copyall(label.label)
     base_label.key = label.key
     base_label.key_sep = label.key_sep
+    base_label.can_hide_key = true
     base_label.on_activate = label.on_activate
     label:setText({
         base_label,

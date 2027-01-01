@@ -1,6 +1,7 @@
 --@module = true
 
 local gui = require('gui')
+local overlay = require('plugins.overlay')
 local widgets = require('gui.widgets')
 local utils = require('utils')
 
@@ -178,6 +179,20 @@ for _,data in ipairs(COMMANDS_BY_IDX) do
     COMMANDS_BY_NAME[data.command] = data
 end
 
+local function set_hide_hotkeys(val)
+    gui.HIDE_HOTKEYS = val
+    -- lay out the overlays and the open DFHack windows again, since labels are now wider or narrower
+    overlay.reposition_widgets()
+    local screen = dfhack.gui.getCurViewscreen()
+    while screen do
+        -- a DF screen, such as the world map, can be on top of a DFHack window
+        if screen ~= dfhack.gui.getDFViewscreen(false, screen) then
+            screen:resize(dfhack.screen.getWindowSize())
+        end
+        screen = screen.parent
+    end
+end
+
 -- keep in desired display order
 PREFERENCES_BY_IDX = {
     {
@@ -187,6 +202,14 @@ PREFERENCES_BY_IDX = {
         default=false,
         get_fn=dfhack.getMortalMode,
         set_fn=dfhack.setMortalMode,
+    },
+    {
+        name='HIDE_HOTKEYS',
+        label='Hide hotkeys in DFHack windows and overlays',
+        desc='Don\'t show the hotkeys of labels and list items that you can also click. The hotkeys still work.',
+        default=false,
+        get_fn=function() return gui.HIDE_HOTKEYS end,
+        set_fn=set_hide_hotkeys,
     },
     {
         name='FILTER_FULL_TEXT',

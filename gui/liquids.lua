@@ -47,6 +47,7 @@ function SpawnLiquid:init()
             label = 'Decrease level',
             auto_width = true,
             key = 'KEYBOARD_CURSOR_LEFT',
+            can_hide_key = false, -- the arrow label below is drawn over the key
             on_activate = self:callback('decreaseLiquidLevel'),
             disabled = function() return self.level == 1 end
         },
@@ -60,6 +61,7 @@ function SpawnLiquid:init()
             label = 'Increase level',
             auto_width = true,
             key = 'KEYBOARD_CURSOR_RIGHT',
+            can_hide_key = false, -- the arrow label below is drawn over the key
             on_activate = self:callback('increaseLiquidLevel'),
             disabled = function() return self.level == 7 end
         },
