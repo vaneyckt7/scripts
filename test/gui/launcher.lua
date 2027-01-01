@@ -1,5 +1,6 @@
 local helpdb = require('helpdb')
 local launcher = reqscript('gui/launcher')
+local utils = require('utils')
 
 config = {
     mode = 'none',
@@ -17,8 +18,11 @@ local function get_options(view)
 end
 
 local function with_launcher(fn)
-    -- the default filter hides the tool, because it is tagged "dev"
-    mock.patch(launcher, '_tag_filter', {includes={}, excludes={}}, function()
+    -- the default filter hides the tool, because it is tagged "dev". mortal mode hides tools tagged "armok", such as "clean"
+    mock.patch({
+        {launcher, '_tag_filter', {includes={}, excludes={}}},
+        {dfhack, 'getMortalMode', function() return false end},
+    }, function()
         local view = launcher.LauncherUI{}:show()
         dfhack.with_finalize(function() view:dismiss() end, function() fn(view) end)
     end)
@@ -42,6 +46,21 @@ function test.lists_name_with_capitals_for_partial_word()
             view:on_edit_input(text)
             expect.table_eq({NAME}, get_options(view), text)
         end
+    end)
+end
+
+function test.lists_only_commands()
+    with_launcher(function(view)
+        -- the plugin "cleaners" has the tag "items". its commands are "clean" and "spotclean"
+        for _,text in ipairs{'', 'clean', 'cleaners', 'items'} do
+            view:on_edit_input(text)
+            for _,name in ipairs(get_options(view)) do
+                expect.true_(helpdb.get_entry_types(name).command, ('"%s" lists %s'):format(text, name))
+            end
+        end
+        view:on_edit_input('cleaners')
+        expect.eq('cleaners', view.subviews.help.cur_entry, 'the help of a plugin still shows')
+        expect.true_(utils.invert(get_options(view)).clean, 'the command of a plugin is listed as a similar tool')
     end)
 end
 

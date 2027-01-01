@@ -1110,10 +1110,10 @@ function LauncherUI:update_autocomplete(firstword)
     local lower_firstword = firstword:lower()
     local strs = find_names_with_capitals(lower_firstword)
     table.insert(strs, lower_firstword)
-    local includes = {str=strs, types='command'}
+    local includes = {str=strs, entry_type='command'}
     local excludes = {}
     if helpdb.is_tag(firstword) then
-        includes = {tag=firstword, types='command'}
+        includes = {tag=firstword, entry_type='command'}
         for tag in pairs(get_default_tag_filter().excludes) do
             table.insert(ensure_key(excludes, 'tag'), tag)
         end
@@ -1129,15 +1129,16 @@ function LauncherUI:update_autocomplete(firstword)
     end
     local entries = helpdb.search_entries(includes, excludes)
     -- if firstword is in the list, extract it so we can add it to the top later
-    -- even if it's not in the list, add it back anyway if it's a valid db entry
+    -- even if it's not in the list, add it back anyway if it's a command in the db
     -- (e.g. if it's a dev script that we masked out) to show that it's a valid
     -- command
-    local found = extract_entry(entries, firstword) or helpdb.is_entry(firstword)
+    local found = extract_entry(entries, firstword) or
+        (helpdb.is_entry(firstword) and helpdb.get_entry_types(firstword).command)
     sort_by_freq(entries)
     if helpdb.is_tag(firstword) then
         self.subviews.autocomplete_label:setText{{text='Tagged tools', pen=COLOR_LIGHTMAGENTA}}
-    elseif found then
-        table.insert(entries, 1, firstword)
+    elseif helpdb.is_entry(firstword) then
+        if found then table.insert(entries, 1, firstword) end
         self.subviews.autocomplete_label:setText{{text='Similar tools', pen=COLOR_BROWN}}
         add_top_related_entries(entries, firstword, 20)
     else
