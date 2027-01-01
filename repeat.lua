@@ -18,7 +18,7 @@ local validArgs = utils.invert({
 local args = utils.processArgs({...}, validArgs)
 
 if args.help then
- print(usage)
+ print(dfhack.script_help())
  return
 end
 

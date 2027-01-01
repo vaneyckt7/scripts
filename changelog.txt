@@ -43,6 +43,11 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `gui/unit-info-viewer`: fix error when viewing a dead unit, and show the current age of a resurrected unit instead of its age at death
+- `entomb`: fix error when adding an item that is part of a building; such items are now refused
+- `dead-noble`: fix error in ``dead-noble trace`` after the whereabouts check
+- `devel/query`: fix error when ``--debugdata`` shows a structure, and show the help when no selection is given
+- `repeat`: ``repeat --help`` now shows the help instead of ``nil``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
