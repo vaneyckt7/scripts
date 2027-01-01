@@ -87,6 +87,7 @@ COMMANDS_BY_IDX = {
     {command='fix/dry-buckets', group='bugfix', mode='repeat', default=true,
         desc='Allow discarded water buckets and clogged wells to be used again.',
         params={'--time', '7', '--timeUnits', 'days', '--command', '[', 'fix/dry-buckets', '-q', ']'}},
+    {command='fix/duplicate-popups', group='bugfix', mode='system_enable', default=true},
     {command='fix/empty-wheelbarrows', group='bugfix', mode='repeat', default=true,
         desc='Make abandoned full wheelbarrows usable again.',
         params={'--time', '1', '--timeUnits', 'days', '--command', '[', 'fix/empty-wheelbarrows', '-q', ']'}},
