@@ -79,6 +79,7 @@ Template for new versions:
 - `agitation-rebalance`: accept the feature names from the docs, ``auto-preset`` and ``cap-invaders``
 - `gui/launcher`: tools with capital letters in their names now show their help, appear in the autocomplete list, and are sorted by how often you run them
 - `gui/launcher`: the autocomplete list no longer offers plugins that are not commands themselves, such as ``cleaners``
+- `fix/ownership`: unassign bedrooms, offices, and dining halls that are still assigned to dead units
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
