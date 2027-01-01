@@ -34,6 +34,7 @@ Template for new versions:
 - `gui/notify`: new ``upcoming_events`` notification (disabled by default) that counts down the days to scheduled events such as migrants, caravans, and megabeasts
 - `gui/gm-editor`: press Alt-F to follow the selection: the open editor jumps to each unit, item, building, stockpile, or zone you click on
 - `pref-adjust`: new ``stop_mandates`` command changes the item preferences of nobles to colors so they stop making mandates. Enable ``stop-mandates`` in `gui/control-panel` to also cover new nobles.
+- `gui/design`: new "Dig or construct as needed" option for stairs, ramps, and buildings: digs where there is rock or soil to dig and constructs everywhere else
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -50,6 +51,7 @@ Template for new versions:
 - `catsplosion`, `gui/family-affairs`: also set the due date that the game keeps on the mother's historical figure, and schedule the birth for that day, so she can give birth after leaving the map
 - `gui/family-affairs`: a pregnancy term chosen in adventure mode now lasts that many months instead of under two days
 - `full-heal`: units brought back to life with ``-r`` no longer give others a "saw a dead body" thought when their old corpse or body parts are seen
+- `quickfort`: constructions, machines, and bridges are no longer planned on undiscovered ramps, and no longer stop with an error on ramps that are under water or magma or already have a building
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
