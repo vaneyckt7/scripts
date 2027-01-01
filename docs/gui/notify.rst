@@ -28,3 +28,14 @@ the target. If there are multiple targets, each successive click on the
 notification (or press of the :kbd:`Enter` key) will zoom to the next target.
 You can also shift click (or press :kbd:`Shift`:kbd:`Enter`) to zoom to the
 previous target.
+
+The ``upcoming_events`` notification is disabled by default since it reveals
+what the game has planned. It lists the days left until each event, soonest
+first. The game schedules most events at the start of a season, so they show up
+at most one season ahead. An event that is due may still come to nothing, for
+example if no migrants want to come to your fort. A siege puts off migrants and
+diplomats until the next season. A night creature whose day has come is not
+listed while it waits for a full moon and for your fort to be big enough.
+Wildlife is not listed, since there can be many such events each season. Armies
+that are marching to your fort and ordinary visitors are not scheduled events,
+so they are never listed.
