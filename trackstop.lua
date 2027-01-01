@@ -1,4 +1,4 @@
--- Overlay to allow changing track stop and roller settings after construction
+-- Overlays for track stops, rollers, and the stops of hauling routes
 --@ module = true
 
 if not dfhack_flags.module then
@@ -209,7 +209,68 @@ function RollerOverlay:init()
   }
 end
 
+local STOP_HEIGHT = 3
+
+-- covers the names in the vanilla route list
+HaulingStopOverlay = defclass(HaulingStopOverlay, overlay.OverlayWidget)
+HaulingStopOverlay.ATTRS{
+  desc='Zooms to a hauling stop when you click its name in the route list.',
+  default_pos={x=8, y=11},
+  default_enabled=true,
+  full_interface=true, -- not player-repositionable
+  viewscreens='dwarfmode/Hauling',
+  frame={w=16, h=STOP_HEIGHT},
+  visible=function()
+    -- the squads panel is beside the list; other windows, such as help and announcements, can cover it
+    local vs = dfhack.gui.getDFViewscreen(true)
+    return #dfhack.gui.getFocusStrings(vs) == (dfhack.gui.matchFocusString('dwarfmode/Squads/Default', vs) and 2 or 1) and
+      not (df.global.game.main_interface.custom_stockpile.open or df.global.game.main_interface.stockpile_link.open)
+  end,
+}
+
+function HaulingStopOverlay:preUpdateLayout(parent_rect)
+  -- the list has 10 rows above it and 5 below it, and only shows whole entries
+  self.frame.h = (parent_rect.height - 15) // STOP_HEIGHT * STOP_HEIGHT
+end
+
+function HaulingStopOverlay:getHoveredStop()
+  local _, y = self:getMousePos()
+  if not y then return end
+  local hauling = df.global.plotinfo.hauling
+  local row = y // STOP_HEIGHT
+  local idx = hauling.scroll_position + row
+  -- the entry of a route itself has no stop
+  if idx < #hauling.view_stops then return hauling.view_stops[idx], row end
+end
+
+function HaulingStopOverlay:render(dc)
+  HaulingStopOverlay.super.render(self, dc)
+  local stop, row = self:getHoveredStop()
+  if not stop then return end
+  local rect = self.frame_body
+  local y = rect.y1 + row * STOP_HEIGHT + 1
+  for x=rect.x1,rect.x2 do
+    local pen = dfhack.screen.readTile(x, y)
+    if pen then
+      dfhack.screen.paintString({fg=COLOR_YELLOW, bg=COLOR_BLACK}, x, y, string.char(pen.ch))
+    end
+  end
+end
+
+function HaulingStopOverlay:onInput(keys)
+  local stop = keys._MOUSE_L and self:getHoveredStop()
+  if stop then
+    dfhack.gui.revealInDwarfmodeMap(stop.pos, true, true)
+    -- halfway between the list and the squads panel is 16 columns right of the screen's center
+    local dims = dfhack.gui.getDwarfmodeViewDims()
+    local map_width = dims.map_x2 - dims.map_x1 + 1
+    df.global.window_x = df.global.window_x - math.floor(16 * map_width / dfhack.screen.getWindowSize())
+    return true
+  end
+end
+
 OVERLAY_WIDGETS = {
   trackstop=TrackStopOverlay,
   rollers=RollerOverlay,
+  hauling=HaulingStopOverlay,
 }
