@@ -84,6 +84,7 @@ Template for new versions:
 - `fix/ownership`: unassign bedrooms, offices, and dining halls that are still assigned to dead units
 - `gui/notify`: visitors, merchants, and diplomats (e.g. a visiting raccoon man) no longer count as thieving or mischievous creatures
 - `quickfort`: magma forges, smelters, glass furnaces, and kilns can now be placed over channels, ramps, and stairs, as in the game's own UI (the center tile must still be a floor)
+- `full-heal`: healing a pregnant unit no longer erases the due date that the game keeps on her historical figure
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
