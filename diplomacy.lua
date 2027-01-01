@@ -65,6 +65,35 @@ function change_relation(civ_id, relation)
     end
 end
 
+-- get the civ that a civ or site government belongs to:
+function get_civ_id(entity)
+    if entity.type == df.historical_entity_type.Civilization then return entity.id end
+    if entity.type ~= df.historical_entity_type.SiteGovernment then return end
+    for _, link in ipairs(entity.entity_links) do
+        if link.type == df.entity_entity_link_type.PARENT then return link.target end
+    end
+end
+
+-- change relations between all civs other than the player's, including civs the player has not met.
+-- their site governments have their own relations, and can be at war while the civs are at peace.
+-- peace also ends wars between site governments of the same civ, but war never starts one:
+function change_other_relations(relation)
+    print("Changing relations between all other civilizations to " .. (relation == 0 and "Peace" or "War") ..
+        ". Your own relations do not change:")
+    for _, entity in ipairs(df.global.world.entities.all) do
+        local civ_id = get_civ_id(entity)
+        if civ_id and civ_id ~= p_civ_id then
+            for _, state in ipairs(entity.relations.diplomacy.state) do
+                local other = df.historical_entity.find(state.group_id)
+                local other_civ_id = other and get_civ_id(other)
+                if other_civ_id and other_civ_id ~= p_civ_id and (relation == 0 or other_civ_id ~= civ_id) then
+                    state.relation = relation
+                end
+            end
+        end
+    end
+end
+
 -- parse relation string args:
 function relation_parse(rel_str)
     if rel_str == "0"  or rel_str:lower() == "peace" then
@@ -77,7 +106,7 @@ function relation_parse(rel_str)
     end
 end
 
--- handle 'all' civ argument:
+-- handle 'all' and 'others' civ arguments:
 function handle_all(arg1, arg2)
     if arg1:lower() == "all" then
         local civ_list = get_civ_list()
@@ -86,6 +115,8 @@ function handle_all(arg1, arg2)
                 change_relation(civ[1], arg2)
             end
         end
+    elseif arg1:lower() == "others" then
+        change_other_relations(arg2)
     else
         change_relation(tonumber(arg1), arg2)
     end
