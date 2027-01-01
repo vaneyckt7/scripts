@@ -98,6 +98,14 @@ accidentally click the vanilla button.
 This overlay provides a button on the vanilla "Move trade goods" screen to
 launch the DFHack enhanced dialog.
 
+It also adds keyboard shortcuts for the list of items that is currently shown:
+
+- ``Ctrl-n``: Select all listed items, or select none if all are already selected
+  (same as the vanilla button at the top right of the list)
+- ``Ctrl-x``: Collapse all item categories, or expand them if all are already collapsed
+
+Item categories that are hidden by the filter are not selected.
+
 Trade screen
 ````````````
 

@@ -1098,14 +1098,88 @@ end
 -- AssignTradeOverlay
 --
 
+local assign_trade = df.global.game.main_interface.assign_trade
+
+local function get_category_key(subtype, subcat1, subcat2)
+    return ('%d:%d:%d'):format(subtype, subcat1, subcat2)
+end
+
+-- returns the goods in the categories that are listed. the item filter hides whole categories.
+local function get_listed_goods()
+    local listed, goods = {}, {}
+    for idx=0,#assign_trade.current_type_a_on-1 do
+        if assign_trade.current_type_a_on[idx] then
+            listed[get_category_key(assign_trade.current_type_a_subtype[idx],
+                assign_trade.current_type_a_subcat1[idx], assign_trade.current_type_a_subcat2[idx])] = true
+        end
+    end
+    for _,good in ipairs(assign_trade.current_type_tgi) do
+        local item = good.it
+        if listed[get_category_key(item:getSubtype(), item:getMaterial(), item:getMaterialIndex())] then
+            table.insert(goods, good)
+        end
+    end
+    return goods
+end
+
+function all_selected()
+    local on = assign_trade.current_type_a_on
+    for idx,flag in ipairs(assign_trade.current_type_a_flag) do
+        if on[idx] and flag.can_do_select then return false end
+    end
+    return true
+end
+
+function toggle_select_all()
+    local select = not all_selected()
+    for _,good in ipairs(get_listed_goods()) do
+        -- selected/unselected is 1/0 for goods elsewhere, 2/-1 for goods on their way, and 3/-2 for goods at the depot
+        if (good.tag > 0) ~= select then good.tag = 1 - good.tag end
+    end
+    for idx,flag in ipairs(assign_trade.current_type_a_flag) do
+        -- no flag is set on a category whose goods are all hidden because their export is banned
+        if assign_trade.current_type_a_on[idx] and flag.whole ~= 0 then
+            flag.all_selected = select
+            flag.can_do_select = not select
+        end
+    end
+end
+
+function all_collapsed()
+    local on, expanded = assign_trade.current_type_a_on, assign_trade.current_type_a_expanded
+    for idx=0,#expanded-1 do
+        if on[idx] and expanded[idx] then return false end
+    end
+    return true
+end
+
+function toggle_collapse_all()
+    local expand = all_collapsed()
+    local num_rows = 0
+    for idx=0,#assign_trade.current_type_a_expanded-1 do
+        assign_trade.current_type_a_expanded[idx] = expand
+        if assign_trade.current_type_a_on[idx] then num_rows = num_rows + 1 end
+    end
+    if expand then
+        for _,good in ipairs(get_listed_goods()) do
+            num_rows = num_rows + 1 + (good.expanded_container and good.container_amount or 0)
+        end
+    end
+    assign_trade.i_height = num_rows * 3
+    -- the old position can be past the end of the collapsed list
+    assign_trade.scroll_position_item = 0
+end
+
 AssignTradeOverlay = defclass(AssignTradeOverlay, overlay.OverlayWidget)
 AssignTradeOverlay.ATTRS{
-    desc='Adds link to the trade goods screen to launch the DFHack trade goods UI.',
+    desc='Adds select all, collapse all, and a link to the DFHack trade goods UI to the trade goods screen.',
     default_pos={x=-41,y=-5},
     default_enabled=true,
     viewscreens='dwarfmode/AssignTrade',
-    frame={w=33, h=1},
+    frame={w=74, h=1},
     frame_background=gui.CLEAR_PEN,
+    -- keys can still arrive just after the screen closes, when the listed goods no longer exist
+    visible=function() return assign_trade.open end,
 }
 
 function AssignTradeOverlay:init()
@@ -1113,13 +1187,24 @@ function AssignTradeOverlay:init()
         scr:sendInputToParent('LEAVESCREEN')
     end
     self:addviews{
+        widgets.HotkeyLabel{
+            frame={t=0, l=0, w=19},
+            label=function() return all_selected() and 'select none' or 'select all' end,
+            key='CUSTOM_CTRL_N',
+            on_activate=toggle_select_all,
+        },
+        widgets.HotkeyLabel{
+            frame={t=0, l=20, w=20},
+            label=function() return all_collapsed() and 'expand all' or 'collapse all' end,
+            key='CUSTOM_CTRL_X',
+            on_activate=toggle_collapse_all,
+        },
         widgets.TextButton{
-            frame={t=0, l=0},
+            frame={t=0, r=0, w=33},
             label='DFHack move trade goods',
             key='CUSTOM_CTRL_T',
             on_activate=function()
-                local depot = df.global.game.main_interface.assign_trade.trade_depot_bld
-                MoveGoodsModal{depot=depot, on_dismiss=on_dismiss}:show()
+                MoveGoodsModal{depot=assign_trade.trade_depot_bld, on_dismiss=on_dismiss}:show()
             end,
         },
     }
