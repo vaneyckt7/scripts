@@ -41,6 +41,8 @@ Examples
     Spawn a caravan from your parent civilization.
 ``force Diplomat FOREST``
     Spawn an elven diplomat.
+``force Migrants``
+    Call in a migrant wave, even before the first caravan has visited.
 ``force Megabeast``
     Call in a megabeast to attack your fort. The megabeast will enter the map
     on the surface.
@@ -62,6 +64,14 @@ The supported event types are:
 - ``Diplomat``
 - ``Megabeast``
 - ``Wildlife``
+
+DF sizes a migrant wave by what the last caravan that left reported about your
+fort: up to about one migrant for each 1000☼ of wealth beyond the number of
+citizens. Until the first caravan leaves, ``force Migrants`` reports your fort as
+it is now, but without deaths or bad moods and with enough wealth for at least a
+small wave. Once a caravan has left, waves forced in a row in spring shrink to
+nothing until the next caravan leaves. No migrants are guaranteed to arrive, and
+the population cap still applies.
 
 Most events happen on the next tick. The ``Wildlife`` event may take up to 100
 ticks to take effect.

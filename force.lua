@@ -57,6 +57,19 @@ if eventType == 'Caravan' or eventType == 'Diplomat' then
     end
 elseif eventType == 'Migrants' then
     civ = findCiv('player')
+    -- the game sizes a wave by the report that a leaving caravan brings home: one migrant for each 1000 of wealth beyond
+    -- the population. Until the first caravan leaves (last_report_year is still 1), nobody would come, so report the
+    -- fort as it is now, with enough wealth for 8 migrants, the most that the game adds by itself in the first year.
+    if civ and civ.last_report_year <= 1 then
+        local tasks = df.global.plotinfo.tasks
+        civ.activity_stats = civ.activity_stats or {new=true}
+        civ.activity_stats:assign(tasks)
+        -- deaths and unhappy citizens in the report make a wave smaller, or empty
+        for _, field in ipairs{'death_history', 'insanity_history', 'execution_history', 'happiness_number'} do
+            for i in ipairs(civ.activity_stats[field]) do civ.activity_stats[field][i] = 0 end
+        end
+        civ.activity_stats.wealth.total = math.max(tasks.wealth.total, (tasks.population + 8) * 1000)
+    end
 end
 
 df.global.timed_events:insert('#', {
