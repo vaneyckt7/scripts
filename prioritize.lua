@@ -32,6 +32,10 @@ local DEFAULT_JOB_TYPES = {
     'BringItemToDepot', 'DestroyBuilding', 'DumpItem', 'FellTree',
     'RemoveConstruction', 'PullLever', 'FillPond', 'PutItemOnDisplay',
 }
+local MINING_JOB_TYPES = {
+    'Dig', 'DigChannel', 'CarveRamp', 'CarveUpwardStaircase',
+    'CarveDownwardStaircase', 'CarveUpDownStaircase',
+}
 
 -- set of job types that we are watching. maps job_type (as a number) to
 -- {
@@ -306,6 +310,7 @@ local function boost_and_watch(job_matchers, opts)
     local quiet = opts.quiet
     boost(job_matchers, opts)
     local watched_job_matchers = get_watched_job_matchers()
+    local skipped_dig_smooth = false
     for job_type,job_matcher in pairs(job_matchers) do
         if job_type == df.job_type.StoreItemInStockpile then
             boost_and_watch_special(job_type, job_matcher,
@@ -318,9 +323,7 @@ local function boost_and_watch(job_matchers, opts)
                 function(jm) jm.reaction_matchers = nil end,
                 get_reaction_annotation_str, quiet)
         elseif JOB_TYPES_DENYLIST[job_type] then
-            for _,msg in ipairs(DIG_SMOOTH_WARNING) do
-                dfhack.printerr(msg)
-            end
+            skipped_dig_smooth = true
         elseif watched_job_matchers[job_type] then
             if not quiet then
                 print_skip_add_message(job_type)
@@ -330,6 +333,11 @@ local function boost_and_watch(job_matchers, opts)
             if not quiet then
                 print_add_message(job_type)
             end
+        end
+    end
+    if skipped_dig_smooth then
+        for _,msg in ipairs(DIG_SMOOTH_WARNING) do
+            dfhack.printerr(msg)
         end
     end
     update_handlers()
@@ -694,6 +702,23 @@ local function parse_commandline(args)
         return opts
     end
 
+    -- expand all, if requested. this replaces any other job types, which it already includes
+    for _,job_type_name in ipairs(positionals) do
+        if job_type_name:lower() == 'all' then
+            if action == boost_and_watch then
+                qerror('"all" cannot be combined with --add, since that would prioritize every future job')
+            end
+            positionals = {}
+            for job_type,name in ipairs(df.job_type) do
+                -- "-d all": only the watched types, so we don't print a message for every other job type
+                if action ~= remove_watch or get_watched_job_matchers()[job_type] then
+                    table.insert(positionals, name)
+                end
+            end
+            break
+        end
+    end
+
     -- expand defaults, if requested
     for i,job_type_name in ipairs(positionals) do
         if not job_type_name:lower():find('^defaults?') then
@@ -713,6 +738,14 @@ local function parse_commandline(args)
         end
         break
         ::continue::
+    end
+
+    -- expand mining, if requested
+    for i=#positionals,1,-1 do
+        if positionals[i]:lower() == 'mining' then
+            table.remove(positionals, i)
+            table.move(MINING_JOB_TYPES, 1, #MINING_JOB_TYPES, #positionals+1, positionals)
+        end
     end
 
     -- validate any specified hauler types and convert the list to ids

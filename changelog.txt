@@ -64,6 +64,8 @@ Template for new versions:
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
+- `prioritize`: ``prioritize mining`` prioritizes all current digging, channeling, ramp, and stair carving jobs
+- `prioritize`: ``prioritize all`` prioritizes every current job in the fort, and ``prioritize -d all`` stops automatically prioritizing all job types
 
 ## Removed
 

@@ -133,12 +133,12 @@ function test.boost_and_watch()
 end
 
 -- dig/smooth job types are on the denylist: current jobs still get boosted,
--- but no watch is registered and a warning is printed
+-- but no watch is registered and a warning is printed once
 function test.boost_and_watch_denylisted()
     expect.printerr_match({'Priortizing current jobs', 'smooth/engrave',
                            'overwhelm', 'mining'},
         function()
-            p.boost_and_watch({[DIG]={}}, {})
+            p.boost_and_watch({[DIG]={}, [df.job_type.DigChannel]={}}, {})
         end)
     expect.table_eq({}, mock_watched_job_matchers)
 end
@@ -559,6 +559,50 @@ function test.parse_commandline()
                     p.parse_commandline{'-r'})
     expect.table_eq({action=p.print_registry, job_matchers={}},
                     p.parse_commandline{'--registry'})
+end
+
+function test.parse_commandline_mining()
+    local mining = {}
+    for _,name in ipairs{'Dig', 'DigChannel', 'CarveRamp', 'CarveUpwardStaircase',
+                         'CarveDownwardStaircase', 'CarveUpDownStaircase'} do
+        mining[df.job_type[name]] = {}
+    end
+    expect.table_eq({action=p.boost, job_matchers=mining},
+                    p.parse_commandline{'mining'})
+    expect.table_eq({action=p.boost_and_watch, job_matchers=mining},
+                    p.parse_commandline{'-a', 'Mining', 'mining'})
+    mining[SUTURE] = {}
+    expect.table_eq({action=p.boost, job_matchers=mining},
+                    p.parse_commandline{'mining', 'Suture'})
+end
+
+function test.parse_commandline_all()
+    local all = p.parse_commandline{'all'}
+    expect.eq(p.boost, all.action)
+    for job_type,name in ipairs(df.job_type) do
+        -- some numbers have no job type
+        if name then expect.table_eq({}, all.job_matchers[job_type], name) end
+    end
+    -- the labors in "defaults" must not limit which hauling jobs "all" matches
+    expect.table_eq(all, p.parse_commandline{'defaults', 'All', 'Suture'})
+    expect.table_eq({action=p.print_current_jobs, job_matchers=all.job_matchers},
+                    p.parse_commandline{'-j', 'all'})
+
+    expect.error_match('cannot be combined', function()
+        p.parse_commandline{'Suture', 'all', '-a'}
+    end)
+
+    expect.table_eq({action=p.remove_watch, job_matchers={}},
+                    p.parse_commandline{'-d', 'all'})
+    mock_watched_job_matchers[SUTURE] = {}
+    mock_watched_job_matchers[STORE_ITEM_IN_STOCKPILE] =
+            {hauler_matchers={[HAUL_FOOD]=0}}
+    local opts = p.parse_commandline{'-d', 'all'}
+    expect.table_eq({action=p.remove_watch,
+                     job_matchers={[SUTURE]={}, [STORE_ITEM_IN_STOCKPILE]={}}},
+                    opts)
+    opts.action(opts.job_matchers, opts)
+    expect.table_eq({}, mock_watched_job_matchers)
 end
 
 local function selected_patches(sel)
