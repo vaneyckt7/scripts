@@ -94,3 +94,39 @@ function test.marks_persist_across_filter_views()
         end
     end
 end
+
+function test.search_by_stockpile_number()
+    local piles = {df.building_stockpilest:new(), df.building_stockpilest:new()}
+    piles[1].stockpile_number, piles[2].stockpile_number = 9071, 90710
+    -- pretend that all items can be brought to the depot, on stockpile #9071 at odd x and on #90710 at even x
+    local w
+    dfhack.with_finalize(
+        function() for _, pile in ipairs(piles) do pile:delete() end end,
+        function()
+            mock.patch({
+                {dfhack.maps, 'getWalkableGroup', function() return 1 end},
+                {dfhack.buildings, 'findAtTile', function(pos) return piles[2 - pos.x % 2] end},
+            }, function() w = run_check() end)
+        end)
+    if not w then return end
+    w.subviews.inside_containers:setOption(false)
+
+    for _, char in ipairs{'#', '9', '0', '7', '1', '#'} do
+        w.subviews.search:onInput{_STRING=char:byte()}
+    end
+    expect.eq('#9071#', w.subviews.search.text)
+    -- a group is listed if any of its items are on the stockpile, an ungrouped item only if it is there itself
+    for _, group_items in ipairs{true, false} do
+        w.subviews.group_items:setOption(group_items)
+        w:refresh_list()
+        local listed = {}
+        for _, choice in ipairs(w.subviews.list:getVisibleChoices()) do listed[choice.item_id or choice.data] = true end
+        for _, choice in ipairs(w:get_choices()) do
+            local on_pile = false
+            for item_id, item_data in pairs(choice.data.items) do
+                on_pile = on_pile or (choice.item_id or item_id) == item_id and dfhack.items.getPosition(item_data.item) % 2 == 1
+            end
+            expect.eq(on_pile, listed[choice.item_id or choice.data] or false, choice.data.desc)
+        end
+    end
+end
