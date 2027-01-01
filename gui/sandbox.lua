@@ -52,6 +52,9 @@ local function finalize_animal(unit, disposition)
     elseif disposition == DISPOSITIONS.WILD then
         unit.flags2.roaming_wilderness_population_source = true
         unit.flags2.roaming_wilderness_population_source_not_a_map_feature = true
+        -- DF only treats an animal as wild (unit list label, cage traps) if it comes from a world region
+        unit.animal.population.region_x = df.global.world.map.region_x // 16
+        unit.animal.population.region_y = df.global.world.map.region_y // 16
         unit.animal.leave_countdown = 20000
     elseif disposition == DISPOSITIONS.FRIENDLY then
         -- noop; units are created friendly by default
