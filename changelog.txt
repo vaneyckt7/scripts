@@ -64,6 +64,7 @@ Template for new versions:
 - `devel/send-key`: can now send several keys in a row, so a single hotkey can press a whole sequence of keys
 - `confirm`: added confirmation prompt for creating a world while your changes to the detailed world parameters are not saved
 - `gui/create-item`: right click or Esc now goes back to the previous prompt, and prompts show what you have selected so far
+- `gui/quickfort`: show the total dimensions of the blueprint and mark the corners of the area it covers across all z-levels
 
 ## Removed
 
