@@ -1,4 +1,6 @@
 config.target = 'quickfort'
+-- do_run prints an error if buildingplan is off, and a printed error fails the test
+config.wrapper = function(fn) mock.patch(require('plugins.buildingplan'), 'isEnabled', function() return true end, fn) end
 
 local quickfort_build = reqscript('internal/quickfort/build')
 local quickfort_command = reqscript('internal/quickfort/command')
