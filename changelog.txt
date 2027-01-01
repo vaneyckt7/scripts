@@ -29,6 +29,7 @@ Template for new versions:
 ## New Tools
 - `doors`: lock or unlock all doors and hatches at once, or only those in a burrow
 - `squads`: new overlay (disabled by default) that deselects squads and squad members after you give them an order
+- `fix/reanimated-corpses`: allow citizens and pets that were reanimated to be buried in their coffins instead of being hauled to them over and over
 
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
