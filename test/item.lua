@@ -46,3 +46,20 @@ function test.condition_matcat_without_material()
         expect.true_(not_stone[1](boulder))
     end)
 end
+
+function test.condition_material()
+    local granite, not_granite = {}, {}
+    itemtools.condition_material(granite, 'granite')
+    itemtools.condition_material(not_granite, 'granite', { negate = true })
+    dfhack.with_temp_object(df.item_boulderst:new(), function(boulder)
+        boulder.mat_type = -1
+        expect.false_(granite[1](boulder))
+        expect.true_(not_granite[1](boulder))
+        local matinfo = dfhack.matinfo.find('INORGANIC:GRANITE')
+        boulder.mat_type, boulder.mat_index = matinfo.type, matinfo.index
+        expect.true_(granite[1](boulder))
+        expect.false_(not_granite[1](boulder))
+        boulder.mat_index = dfhack.matinfo.find('INORGANIC:IRON').index
+        expect.false_(granite[1](boulder))
+    end)
+end

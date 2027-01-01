@@ -133,7 +133,11 @@ end
 --- @param material string
 --- @param negate { negate : boolean }|nil
 function condition_material(tab, material, negate)
-    local pred = function(item) return dfhack.matinfo.decode(item):toString() == material end
+    local pred =
+        function(item)
+            local matinfo = dfhack.matinfo.decode(item)
+            return matinfo and matinfo:toString() == material
+        end
     addPositiveOrNegative(tab, pred, negate)
 end
 
