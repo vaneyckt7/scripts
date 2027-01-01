@@ -45,7 +45,8 @@ local function get_active_depot()
 end
 
 local function is_adv_unhidden(unit)
-    local flags = dfhack.maps.getTileFlags(dfhack.units.getPosition(unit))
+    local x, y, z = dfhack.units.getPosition(unit)
+    local flags = x and dfhack.maps.getTileFlags(x, y, z)
     return flags and not flags.hidden and flags.pile
 end
 
@@ -163,6 +164,69 @@ local function for_wildlife_adv(fn)
     end, fn)
 end
 
+local function get_party_histfig_ids()
+    local party, party_histfig_ids = df.global.adventure.interactions, {}
+    for _, histfig_ids in ipairs{party.party_core_members, party.party_extra_members, party.party_pets, party.party_extra_pets} do
+        for _, histfig_id in ipairs(histfig_ids) do party_histfig_ids[histfig_id] = true end
+    end
+    return party_histfig_ids
+end
+
+local function is_in_party(unit, adv_id, party_histfig_ids)
+    local relations = unit.relationship_ids
+    if unit.id == adv_id or relations.GroupLeader == adv_id or relations.PetOwner == adv_id then return true end
+    -- the pets of companions follow their owner instead of the adventurer
+    return unit.hist_figure_id ~= -1 and party_histfig_ids[unit.hist_figure_id]
+end
+
+-- adds the ids of all units that are in a real fight with the given unit, so no sparring or horseplay
+local function add_opponent_ids(unit, sides, opponent_ids)
+    for _, side in ipairs(sides) do
+        if not utils.linear_index(side.unit_ids, unit.id) then goto continue end
+        for _, enemy in ipairs(side.enemies) do
+            local _, enemy_side = utils.linear_index(sides, enemy.id, 'id')
+            if enemy_side and enemy.conflict_level >= df.conflict_level.Brawl then
+                for _, unit_id in ipairs(enemy_side.unit_ids) do opponent_ids[unit_id] = true end
+            end
+        end
+        ::continue::
+    end
+end
+
+-- enemies first, then historical figures, then all others
+local function for_creature_in_sight_adv(fn, reverse)
+    local adv = dfhack.world.getAdventurer()
+    if not adv then return end
+    local party_histfig_ids = get_party_histfig_ids()
+    local in_sight, opponent_ids = {}, {}
+    for _, unit in ipairs(units.active) do
+        if dfhack.units.isKilled(unit) or not dfhack.units.isActive(unit) then goto continue end
+        if is_in_party(unit, adv.id, party_histfig_ids) then
+            for _, activity_id in ipairs(unit.activities) do
+                local activity = df.activity_entry.find(activity_id)
+                for _, event in ipairs(activity and activity.events or {}) do
+                    if df.activity_event_conflictst:is_instance(event) then
+                        add_opponent_ids(unit, event.sides, opponent_ids)
+                    end
+                end
+            end
+        elseif not dfhack.units.isHidden(unit) and is_adv_unhidden(unit) then
+            table.insert(in_sight, unit)
+        end
+        ::continue::
+    end
+    local enemies, histfigs, others = {}, {}, {}
+    for _, unit in ipairs(in_sight) do
+        local is_enemy = opponent_ids[unit.id] or dfhack.units.isDanger(unit)
+        table.insert(is_enemy and enemies or unit.hist_figure_id ~= -1 and histfigs or others, unit)
+    end
+    local creatures = {}
+    for _, group in ipairs{enemies, histfigs, others} do
+        table.move(group, 1, #group, #creatures+1, creatures)
+    end
+    for_iter(creatures, function() return true end, fn, reverse)
+end
+
 local function for_injured(fn)
     for_iter(dfhack.units.getCitizens(true), function(unit)
         return unit.health and unit.health.flags.needs_healthcare
@@ -230,6 +294,16 @@ local function summarize_units(for_fn)
         table.insert(strs, ('%d %s'):format(record.count, record.count > 1 and record.plural or singular))
     end
     return ('Wildlife: %s'):format(table.concat(strs, ', '))
+end
+
+-- the panel may be too narrow for all the names, so the unit that was zoomed to goes first
+local function list_creatures(for_fn, zoomed_id)
+    local names = {}
+    for_fn(function(unit)
+        table.insert(names, unit.id == zoomed_id and 1 or #names+1, dfhack.units.getReadableName(unit))
+    end)
+    if #names == 0 then return end
+    return ('%d in sight: %s'):format(#names, table.concat(names, '; '))
 end
 
 -- state is the id of the unit shown last. That unit may no longer be in the list, and the list is not sorted,
@@ -836,6 +910,13 @@ NOTIFICATIONS_BY_IDX = {
         default=false,
         adv_fn=curry(summarize_units, for_wildlife_adv),
         on_click=curry(zoom_to_next, for_wildlife_adv),
+    },
+    {
+        name='creatures_adv',
+        desc='Lists creatures in your line of sight: enemies, then historical figures, then others.',
+        default=false,
+        adv_fn=curry(list_creatures, for_creature_in_sight_adv),
+        on_click=curry(zoom_to_next, for_creature_in_sight_adv),
     },
     {
         name='injured',

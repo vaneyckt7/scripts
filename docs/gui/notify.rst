@@ -39,3 +39,9 @@ listed while it waits for a full moon and for your fort to be big enough.
 Wildlife is not listed, since there can be many such events each season. Armies
 that are marching to your fort and ordinary visitors are not scheduled events,
 so they are never listed.
+The ``creatures_adv`` notification for adventure mode is disabled by default. It
+lists all creatures in your line of sight, except for your companions and pets:
+enemies first, then historical figures, then all others. Clicking on it zooms to
+the next creature and moves the name of that creature to the front of the list.
+A hostile creature counts as an enemy once it is in a fight with you or a
+companion. Undead and megabeasts count right away.

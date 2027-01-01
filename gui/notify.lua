@@ -34,16 +34,8 @@ function NotifyOverlay:init()
                     -- disable scrolling with the keyboard since some people
                     -- have wasd mapped to the arrow keys
                     scroll_keys={},
-                    on_submit=function(_, choice)
-                        if not choice.data.on_click then return end
-                        local prev_state = self.state[choice.data.name]
-                        self.state[choice.data.name] = choice.data.on_click(prev_state, false)
-                    end,
-                    on_submit2=function(_, choice)
-                        if not choice.data.on_click then return end
-                        local prev_state = self.state[choice.data.name]
-                        self.state[choice.data.name] = choice.data.on_click(prev_state, true)
-                    end,
+                    on_submit=function(_, choice) self:click(choice.data, false) end,
+                    on_submit2=function(_, choice) self:click(choice.data, true) end,
                 },
             },
         },
@@ -52,6 +44,13 @@ function NotifyOverlay:init()
             on_click=function() dfhack.run_script('gui/notify') end,
         }
     }
+end
+
+function NotifyOverlay:click(notification, reverse)
+    if not notification.on_click then return end
+    self.state[notification.name] = notification.on_click(self.state[notification.name], reverse)
+    -- the text can depend on the new state
+    self:overlay_onupdate()
 end
 
 function NotifyOverlay:onInput(keys)
@@ -76,7 +75,7 @@ function NotifyOverlay:overlay_onupdate()
         if not notifications.config.data[notification.name].enabled then goto continue end
         local fn = get_fn(notification, is_adv)
         if not fn then goto continue end
-        local str = fn()
+        local str = fn(self.state[notification.name])
         if str then
             table.insert(choices, {
                 text=str,

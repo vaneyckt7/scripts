@@ -32,6 +32,7 @@ Template for new versions:
 
 ## New Features
 - `caravan`: the vanilla "Move trade goods" screen now has hotkeys to select all listed items and to collapse or expand all categories
+- `gui/notify`: new ``creatures_adv`` notification (disabled by default) that lists the creatures in your line of sight in adventure mode
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `gui/notify`: new ``upcoming_events`` notification (disabled by default) that counts down the days to scheduled events such as migrants, caravans, and megabeasts
 - `gui/gm-editor`: press Alt-F to follow the selection: the open editor jumps to each unit, item, building, stockpile, or zone you click on
