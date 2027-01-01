@@ -42,6 +42,7 @@ Template for new versions:
 - `diplomacy`: ``diplomacy others <peace|war>`` sets the relationships between all other civilizations
 - `gui/control-panel`: new "Hide hotkeys in DFHack windows and overlays" preference for players who only use the mouse. The hotkeys still work
 - `item`: new ``--economic`` and ``--non-economic`` options filter by whether an item is made of economic stone
+- `gui/notify`: notifications can now pause the game, zoom to the target, or show a popup when they appear or get a new target
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

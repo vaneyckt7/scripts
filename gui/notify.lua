@@ -1,5 +1,6 @@
 --@module = true
 
+local dlg = require('gui.dialogs')
 local gui = require('gui')
 local notifications = reqscript('internal/notify/notifications')
 local overlay = require('plugins.overlay')
@@ -67,15 +68,42 @@ local function get_fn(notification, is_adv)
     return notification.dwarf_fn or notification.fn
 end
 
+function NotifyOverlay:raise_alert(alert, notification, text, target)
+    if df.global.gamemode ~= df.game_mode.ADVENTURE then
+        df.global.pause_state = true
+    end
+    if alert == 'zoom' and notification.on_click then
+        self.state[notification.name] = notification.on_click(nil, false, target)
+    elseif alert == 'popup' then
+        -- the message box does not wrap long lines, like a long list of wildlife
+        dlg.showMessage('Notification', type(text) == 'string' and text:wrap() or text, COLOR_WHITE)
+    end
+end
+
 function NotifyOverlay:overlay_onupdate()
     local choices = {}
+    local zoomed = false
     local is_adv = df.global.gamemode == df.game_mode.ADVENTURE
+    -- a DFHack window pauses the game while it is open and unpauses it when it closes, so wait with new alerts until then
+    local can_alert = not df.global.pause_state or
+        dfhack.gui.getCurViewscreen(true) == dfhack.gui.getDFViewscreen(true)
     self.critical = false
     for _, notification in ipairs(notifications.NOTIFICATIONS_BY_IDX) do
-        if not notifications.config.data[notification.name].enabled then goto continue end
+        local conf = notifications.config.data[notification.name]
+        if not conf.enabled then
+            notifications.forget_targets(notification.name)
+            goto continue
+        end
         local fn = get_fn(notification, is_adv)
         if not fn then goto continue end
-        local str = fn(self.state[notification.name])
+        local str, targets = fn(self.state[notification.name])
+        local new_target = can_alert and
+            notifications.get_new_target(notification.name, str and (targets or {true}) or {})
+        -- only the first zoom counts, so that a less important notification does not move the map away again
+        if new_target and conf.alert and not (zoomed and conf.alert == 'zoom') then
+            zoomed = zoomed or conf.alert == 'zoom' and notification.on_click ~= nil
+            self:raise_alert(conf.alert, notification, str, targets and new_target)
+        end
         if str then
             table.insert(choices, {
                 text=str,
@@ -193,13 +221,13 @@ OVERLAY_WIDGETS = {
 Notify = defclass(Notify, widgets.Window)
 Notify.ATTRS{
     frame_title='Notification settings',
-    frame={w=40, h=22},
+    frame={w=45, h=23},
 }
 
 function Notify:init()
     self:addviews{
         widgets.Panel{
-            frame={t=0, l=0, b=7},
+            frame={t=0, l=0, b=8},
             frame_style=gui.FRAME_INTERIOR,
             subviews={
                 widgets.List{
@@ -215,7 +243,7 @@ function Notify:init()
             },
         },
         widgets.Panel{
-            frame={b=2, l=0, h=5},
+            frame={b=3, l=0, h=5},
             frame_style=gui.FRAME_INTERIOR,
             subviews={
                 widgets.WrappedLabel{
@@ -225,18 +253,25 @@ function Notify:init()
             },
         },
         widgets.HotkeyLabel{
-            frame={b=0, l=0},
+            frame={b=1, l=0},
             label='Toggle',
             key='SELECT',
             auto_width=true,
             on_activate=function() self:toggle(self.subviews.list:getSelected()) end,
         },
         widgets.HotkeyLabel{
-            frame={b=0, l=15},
+            frame={b=1, l=15},
             label='Toggle all',
             key='CUSTOM_CTRL_A',
             auto_width=true,
             on_activate=self:callback('toggle_all'),
+        },
+        widgets.HotkeyLabel{
+            frame={b=0, l=0},
+            label='Change alert (pause/zoom/popup)',
+            key='CUSTOM_A',
+            auto_width=true,
+            on_activate=function() self:cycle_alert(self.subviews.list:getSelected()) end,
         },
     }
 
@@ -258,7 +293,8 @@ function Notify:refresh()
                 {
                     text=conf.enabled and 'Enabled' or 'Disabled',
                     pen=conf.enabled and COLOR_GREEN or COLOR_RED,
-                }
+                },
+                conf.alert and (', %s'):format(conf.alert) or '',
             }
         })
         ::continue::
@@ -273,6 +309,16 @@ end
 function Notify:toggle(_, choice)
     if not choice then return end
     notifications.config.data[choice.name].enabled = not choice.enabled
+    notifications.config:write()
+    self:refresh()
+end
+
+local NEXT_ALERT = {none='pause', pause='zoom', zoom='popup'}
+
+function Notify:cycle_alert(_, choice)
+    if not choice then return end
+    local conf = notifications.config.data[choice.name]
+    conf.alert = NEXT_ALERT[conf.alert or 'none']
     notifications.config:write()
     self:refresh()
 end
