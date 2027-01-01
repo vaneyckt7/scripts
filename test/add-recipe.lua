@@ -55,6 +55,39 @@ function test.single_adds_pick_listed_as_weapon_to_weapons()
     end)
 end
 
+-- the fort must learn the reaction that makes the instrument and the ones that make its pieces
+function test.single_adds_instrument_reactions_once()
+    local instrument
+    for _, candidate in ipairs(itemdefs.instruments) do
+        if #candidate.pieces > 0 then instrument = candidate break end
+    end
+    local civ = df.historical_entity.find(df.global.plotinfo.civ_id).resources
+    local fort = df.historical_entity.find(df.global.plotinfo.group_id).resources
+    local lists = {civ.instrument_type, civ.reaction_idx, fort.reaction_idx}
+    local saved = {}
+    for i, list in ipairs(lists) do saved[i] = utils.clone(list) end
+    local saved_name = instrument.name
+    dfhack.with_finalize(function()
+        instrument.name = saved_name
+        for i, list in ipairs(lists) do list:assign(saved[i]) end
+    end, function()
+        for _, list in ipairs(lists) do list:resize(0) end
+        -- a name that no other instrument has, with an accent (138 is an e with a grave accent)
+        instrument.name = 't\138st name'
+        expect.str_find('Added recipe ' .. instrument.id, (dfhack.run_command_silent('add-recipe', 'single', 'INSTRUMENT:test name')))
+        expect.str_find('already known', (dfhack.run_command_silent('add-recipe', 'single', 'INSTRUMENT:' .. instrument.id)))
+        for _, known in ipairs{civ.reaction_idx, fort.reaction_idx} do
+            expect.eq(#instrument.pieces + 1, #known)
+            for _, id in ipairs(known) do
+                expect.str_find(instrument.id, df.reaction.find(id).code)
+            end
+        end
+        -- like another fort of the same civ: the civ knows the instrument, the fort does not know the reactions
+        fort.reaction_idx:resize(0)
+        expect.str_find('Added recipe', (dfhack.run_command_silent('add-recipe', 'single', 'INSTRUMENT:' .. instrument.id)))
+    end)
+end
+
 function test.refuses_outside_fortress_mode()
     mock.patch(dfhack.world, 'isFortressMode', mock.func(false), function()
         expect.error_match('only works in fortress mode', function() dfhack.run_script('add-recipe', 'native') end)
