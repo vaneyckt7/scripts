@@ -21,6 +21,11 @@ If you just want to browse without fear of accidentally changing anything, hit
 If you want `gui/gm-editor` to automatically pick up changes to game data in
 realtime, hit :kbd:`Alt`:kbd:`A` to switch to auto update mode.
 
+If you want to look at one thing after another, hit :kbd:`Alt`:kbd:`F` to
+follow the selection. While this is on, the editor jumps to each unit, item,
+building, stockpile, or zone that you click on in the game. Each jump starts
+over, so right click then exits the editor instead of going back.
+
 .. warning::
 
     Note that data structures can be created and deleted while the game is

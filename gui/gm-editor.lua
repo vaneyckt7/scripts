@@ -31,6 +31,7 @@ end)()
 local keybindings_raw = {
     {name='toggle_ro', key="CUSTOM_CTRL_D",desc="Toggle between read-only and read-write"},
     {name='autoupdate', key="CUSTOM_ALT_A",desc="See live updates of changing values"},
+    {name='follow', key="CUSTOM_ALT_F",desc="Jump to each unit, item, or building you select"},
     {name='offset', key="CUSTOM_ALT_O",desc="Show current items offset"},
     {name='find', key="CUSTOM_F",desc="Find a value by entering a predicate"},
     {name='find_id', key="CUSTOM_I",desc="Find object with this ID, using ref-target if available"},
@@ -76,6 +77,18 @@ function getTargetFromScreens()
     end
     return my_trg
 end
+
+local function getSelectedObject()
+    -- ask DF's own screen: a freeze screen under this editor would answer that nothing is selected
+    local scr = dfhack.gui.getDFViewscreen(true)
+    local sheets = df.global.game.main_interface.view_sheets
+    -- while no unit sheet is open, getAnyUnit returns the unit that the camera follows
+    local unit_sheet_open = sheets.open and sheets.active_sheet == df.view_sheet_type.UNIT
+    return unit_sheet_open and dfhack.gui.getAnyUnit(scr)
+            or dfhack.gui.getAnyItem(scr) or dfhack.gui.getAnyBuilding(scr)
+            or dfhack.gui.getAnyStockpile(scr) or dfhack.gui.getAnyCivZone(scr)
+end
+
 function search_relevance(search, candidate)
     local function clean(str)
         return ' ' .. str:lower():gsub('[^a-z0-9]','') .. ' '
@@ -584,6 +597,12 @@ function GmEditorUi:onInput(keys)
         self.autoupdate = not self.autoupdate
         self:updateTitles()
         return true
+    elseif keys[keybindings.follow.key] then
+        self.follow = not self.follow
+        -- stay at what is shown now until something else is selected
+        self.followed = getSelectedObject()
+        self:updateTitles()
+        return true
     elseif keys[keybindings.offset.key] then
         local trg=self:currentTarget()
         local _,stoff=df.sizeof(trg.target)
@@ -662,6 +681,7 @@ function GmEditorUi:updateTitles()
         local window = view.subviews[1]
         window.read_only = self.read_only
         window.frame_title = title .. (window.autoupdate and ' (Live updates)' or '')
+            .. (window.follow and ' (Follow selection)' or '')
     end
     save_config({read_only = self.read_only})
 end
@@ -747,10 +767,25 @@ end
 function GmEditorUi:postUpdateLayout()
     save_config({frame = self.frame})
 end
+function GmEditorUi:followSelection()
+    local selected = getSelectedObject()
+    if selected == self.followed then return end
+    -- wait for an open MessageBox, InputBox, or ListBox to close since it may be editing the current target
+    if dfhack.gui.getCurFocus(true)[1]:endswith('Box') then return end
+    self.followed = selected
+    if selected then
+        -- start over: going back to an earlier selection would crash if the game has deleted it by then
+        self.stack = {}
+        self:pushTarget(selected)
+    end
+end
 function GmEditorUi:onRenderFrame(dc, rect)
     GmEditorUi.super.onRenderFrame(self, dc, rect)
     if self.parent_view.freeze then
         dc:seek(rect.x1+2, rect.y2):string(' GAME SUSPENDED ', COLOR_RED)
+    end
+    if self.follow then
+        self:followSelection()
     end
     if self.autoupdate and self.next_refresh_ms <= dfhack.getTickCount() then
         self:updateTarget(true, true)
