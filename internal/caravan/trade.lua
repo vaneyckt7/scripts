@@ -355,9 +355,6 @@ function Trade:cache_choices(list_idx, trade_bins)
             ethical_mixed=false,
         }
         if parent_data then
-            data.update_container_fn = function(from, to)
-                -- TODO
-            end
             parent_data.has_banned = parent_data.has_banned or is_banned
             parent_data.has_risky = parent_data.has_risky or is_risky
             parent_data.has_requested = parent_data.has_requested or is_requested
@@ -377,10 +374,10 @@ function Trade:cache_choices(list_idx, trade_bins)
             data=data,
             text=make_choice_text(data.value, cache_threshold, desc),
         }
-        if not data.update_container_fn then
+        if not parent_data then
             table.insert(trade_bins_choices, choice)
         end
-        if data.update_container_fn or not is_container then
+        if parent_data or not is_container then
             table.insert(notrade_bins_choices, choice)
         end
         if is_container then parent_data = data end
@@ -442,14 +439,18 @@ function Trade:get_choices()
 end
 
 local function toggle_item_base(choice, target_value)
-    local goodflag = trade.goodflag[choice.data.list_idx][choice.data.item_idx]
+    local goodflags = trade.goodflag[choice.data.list_idx]
+    local goodflag = goodflags[choice.data.item_idx]
     if target_value == nil then
         target_value = not goodflag.selected
     end
-    local prev_value = goodflag.selected
     goodflag.selected = target_value
-    if choice.data.update_container_fn then
-        choice.data.update_container_fn(prev_value, target_value)
+    if not goodflag.contained then
+        -- the game only trades the items in a bin that are selected themselves
+        for item_idx = choice.data.item_idx + 1, #goodflags - 1 do
+            if not goodflags[item_idx].contained then break end
+            goodflags[item_idx].selected = target_value
+        end
     end
     return target_value
 end
@@ -856,17 +857,10 @@ end
 
 -- also used by confirm
 function for_selected_item(list_idx, fn)
-    local goodflags = trade.goodflag[list_idx]
-    local in_selected_container = false
-    for item_idx, item in ipairs(trade.good[list_idx]) do
-        local goodflag = goodflags[item_idx]
-        if not goodflag.contained then
-            in_selected_container = goodflag.selected
-        end
-        if in_selected_container or goodflag.selected then
-            if fn(item_idx, item) then
-                return
-            end
+    local goods = trade.good[list_idx]
+    for item_idx, goodflag in ipairs(trade.goodflag[list_idx]) do
+        if goodflag.selected and fn(item_idx, goods[item_idx]) then
+            return
         end
     end
 end
