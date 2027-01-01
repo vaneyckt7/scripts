@@ -24,7 +24,14 @@ Usage
     Changes/clears preferences for all citizens.
 ``pref-adjust one|goth|clear``
     Changes/clears preferences for the currently selected dwarf.
-
+``pref-adjust stop_mandates``
+    Stop nobles from making new mandates. Nobles only mandate items that they
+    like, so every item preference of a noble who can make mandates is replaced
+    with a preference for a random color. Other preferences stay as they are.
+    Mandates that were already made are not removed, and nobles still demand
+    furniture for their rooms. To also cover nobles who are appointed or arrive
+    later, enable ``stop-mandates`` in `gui/control-panel`, which runs this
+    command once a week.
 
 Examples
 --------

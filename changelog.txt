@@ -33,6 +33,7 @@ Template for new versions:
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `gui/notify`: new ``upcoming_events`` notification (disabled by default) that counts down the days to scheduled events such as migrants, caravans, and megabeasts
 - `gui/gm-editor`: press Alt-F to follow the selection: the open editor jumps to each unit, item, building, stockpile, or zone you click on
+- `pref-adjust`: new ``stop_mandates`` command changes the item preferences of nobles to colors so they stop making mandates. Enable ``stop-mandates`` in `gui/control-panel` to also cover new nobles.
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position

@@ -3,6 +3,7 @@
 
 utils = require 'utils'
 pss_counter = pss_counter or 31415926
+local rng = dfhack.random.new()
 
 -- ---------------------------------------------------------------------------
 function insert_preference(unit, preftype, val1)
@@ -152,6 +153,55 @@ function adjust_all_dwarves(profile)
     for _,unit in ipairs(dfhack.units.getCitizens()) do
         print("Adjusting "..unit_name_to_console(unit))
         brainwash_unit(unit,profile)
+    end
+end
+-- ---------------------------------------------------------------------------
+local function can_mandate(unit)
+    for _,noble_pos in ipairs(dfhack.units.getNoblePositions(unit) or {}) do
+        local entity_id = noble_pos.entity.id
+        -- mayors of other sites and nobles of other civilizations make no mandates here
+        if noble_pos.position.mandate_max > 0 and
+            (entity_id == df.global.plotinfo.group_id or entity_id == df.global.plotinfo.civ_id)
+        then
+            return true
+        end
+    end
+    return false
+end
+-- ---------------------------------------------------------------------------
+local function replace_liked_items_with_colors(unit)
+    local prefs = unit.status.current_soul.preferences
+    local liked_colors, other_colors = {}, {}
+    for _,pref in ipairs(prefs) do
+        if pref.type == df.unitpref_type.LikeColor then
+            liked_colors[pref.color_id] = true
+        end
+    end
+    for color_id in ipairs(df.global.world.raws.descriptors.colors) do
+        if not liked_colors[color_id] then
+            table.insert(other_colors, color_id)
+        end
+    end
+
+    local replaced = 0
+    for _,pref in ipairs(prefs) do
+        if pref.type == df.unitpref_type.LikeItem then
+            pref.type = df.unitpref_type.LikeColor
+            pref.color_id = table.remove(other_colors, rng:random(#other_colors) + 1)
+            pref.item_subtype = -1
+            replaced = replaced + 1
+        end
+    end
+    return replaced
+end
+-- ---------------------------------------------------------------------------
+-- nobles only mandate types of items that they like
+function stop_mandates()
+    for _,unit in ipairs(dfhack.units.getCitizens()) do
+        local replaced = can_mandate(unit) and replace_liked_items_with_colors(unit) or 0
+        if replaced > 0 then
+            print(("%s now likes %d color(s) instead of items"):format(unit_name_to_console(unit), replaced))
+        end
     end
 end
 -- ---------------------------------------------------------------------------
@@ -321,8 +371,6 @@ end
 -- ---------------------------------------------------------------------------
 -- main script operation starts here
 -- ---------------------------------------------------------------------------
-build_all_lists(false)
-
 local opt = ({...})[1]
 
 function handle_one(profile)
@@ -331,11 +379,13 @@ function handle_one(profile)
         print ("No unit available!  Aborting with extreme prejudice.")
         return
     end
+    build_all_lists(false)
     clear_preferences(unit)
     brainwash_unit(unit, profile)
 end
 
 function handle_all(profile)
+    build_all_lists(false)
     clearpref_all_dwarves()
     adjust_all_dwarves(profile)
 end
@@ -364,6 +414,8 @@ elseif opt == "goth_all" then
 elseif opt == "show" then
     local unit = dfhack.gui.getSelectedUnit(true)
     get_preferences(unit)
+elseif opt == "stop_mandates" then
+    stop_mandates()
 else
     print(dfhack.script_help())
     if opt and opt ~= "help" then
