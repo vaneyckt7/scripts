@@ -30,13 +30,7 @@ function spawnLiquid(position, liquid_level, liquid_type)
   tile.flow_forbid = liquid_type == df.tile_liquid.Magma or liquid_level >= 4
   tile.liquid_static = false
 
-  map_block.flags.update_liquid = true
-  map_block.flags.update_liquid_twice = true
-
-  -- TODO: Water seems to get "stuck" for multiple seconds in air.
-  local z_level = df.global.world.map_extras.z_level_flags
-  z_level.update = true
-  z_level.update_twice = true
+  dfhack.maps.enableBlockUpdates(map_block, true)
 
   df.global.world.reindex_pathfinding = true
 
