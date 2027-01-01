@@ -25,13 +25,8 @@ local units = df.global.world.units
 -- this is global so one can use `:lua reqscript('internal/notify/notifications').save_time_threshold_mins=X` to change the threshold to X mins.
 save_time_threshold_mins = save_time_threshold_mins or 15
 
-function for_iter(vec, match_fn, action_fn, reverse)
-    local offset = type(vec) == 'table' and 1 or 0
-    local idx1 = reverse and #vec-1+offset or offset
-    local idx2 = reverse and offset or #vec-1+offset
-    local step = reverse and -1 or 1
-    for idx=idx1,idx2,step do
-        local elem = vec[idx]
+function for_iter(vec, match_fn, action_fn)
+    for _,elem in ipairs(vec) do
         if match_fn(elem) then
             if action_fn(elem) then return end
         end
@@ -54,17 +49,17 @@ local function is_adv_unhidden(unit)
     return flags and not flags.hidden and flags.pile
 end
 
-local function for_agitated_creature(fn, reverse)
+local function for_agitated_creature(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
             not unit.flags1.caged and
             not unit.flags1.chained and
             dfhack.units.isAgitated(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_invader(fn, reverse)
+local function for_invader(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
@@ -72,10 +67,10 @@ local function for_invader(fn, reverse)
             not unit.flags1.chained and
             dfhack.units.isInvader(unit) and
             not dfhack.units.isHidden(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_hostile(fn, reverse)
+local function for_hostile(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
@@ -86,7 +81,7 @@ local function for_hostile(fn, reverse)
             not dfhack.units.isHidden(unit) and
             not dfhack.units.isAgitated(unit) and
             dfhack.units.isDanger(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
 local function is_in_dire_need(unit)
@@ -95,21 +90,21 @@ local function is_in_dire_need(unit)
         unit.counters2.sleepiness_timer > 150000
 end
 
-local function for_starving(fn, reverse)
+local function for_starving(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
             dfhack.units.isSane(unit) and
             dfhack.units.isFortControlled(unit) and
             is_in_dire_need(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_moody(fn, reverse)
+local function for_moody(fn)
     for_iter(dfhack.units.getCitizens(true), function(unit)
         local job = unit.job.current_job
         return job and df.job_type_class[df.job_type.attrs[job.job_type].type] == 'StrangeMood'
-    end, fn, reverse)
+    end, fn)
 end
 
 local function is_stealer(unit)
@@ -122,7 +117,7 @@ local function is_stealer(unit)
     end
 end
 
-local function for_nuisance(fn, reverse)
+local function for_nuisance(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
@@ -134,10 +129,10 @@ local function for_nuisance(fn, reverse)
             not dfhack.units.isInvader(unit) and
             not dfhack.units.isAgitated(unit) and
             not dfhack.units.isDanger(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_wildlife(fn, reverse)
+local function for_wildlife(fn)
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
             dfhack.units.isActive(unit) and
@@ -149,10 +144,10 @@ local function for_wildlife(fn, reverse)
             not is_stealer(unit) and
             not dfhack.units.isMischievous(unit) and
             not dfhack.units.isVisitor(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_wildlife_adv(fn, reverse)
+local function for_wildlife_adv(fn)
     local adv_id = dfhack.world.getAdventurer().id
     for_iter(units.active, function(unit)
         return not dfhack.units.isDead(unit) and
@@ -164,13 +159,13 @@ local function for_wildlife_adv(fn, reverse)
             unit.relationship_ids.GroupLeader ~= adv_id and
             unit.relationship_ids.PetOwner ~= adv_id and
             is_adv_unhidden(unit)
-    end, fn, reverse)
+    end, fn)
 end
 
-local function for_injured(fn, reverse)
+local function for_injured(fn)
     for_iter(dfhack.units.getCitizens(true), function(unit)
         return unit.health and unit.health.flags.needs_healthcare
-    end, fn, reverse)
+    end, fn)
 end
 
 function count_units(for_fn, which)
@@ -236,27 +231,26 @@ local function summarize_units(for_fn)
     return ('Wildlife: %s'):format(table.concat(strs, ', '))
 end
 
+-- state is the id of the unit shown last. That unit may no longer be in the list, and the list is not sorted,
+-- so go by id instead of by position in the list
 function zoom_to_next(for_fn, state, reverse)
-    local first_found, ret
-    for_fn(function(unit)
-        if not first_found then
-            first_found = unit
-        end
-        if not state then
-            dfhack.gui.revealInDwarfmodeMap(
-                xyz2pos(dfhack.units.getPosition(unit)), true, true)
-            ret = unit.id
-            return true
-        elseif unit.id == state then
-            state = nil
-        end
-    end, reverse)
-    if ret then return ret end
-    if first_found then
-        dfhack.gui.revealInDwarfmodeMap(
-            xyz2pos(dfhack.units.getPosition(first_found)), true, true)
-        return first_found.id
+    local function is_before(id1, id2)
+        if reverse then return id1 > id2 end
+        return id1 < id2
     end
+    local first, next_unit
+    for_fn(function(unit)
+        if not first or is_before(unit.id, first.id) then
+            first = unit
+        end
+        if state and is_before(state, unit.id) and (not next_unit or is_before(unit.id, next_unit.id)) then
+            next_unit = unit
+        end
+    end)
+    local unit = next_unit or first
+    if not unit then return end
+    dfhack.gui.revealInDwarfmodeMap(xyz2pos(dfhack.units.getPosition(unit)), true, true)
+    return unit.id
 end
 
 local function get_stranded_message()
