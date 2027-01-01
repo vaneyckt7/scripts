@@ -59,6 +59,7 @@ Template for new versions:
 - `fix/dead-units`: ``--burrow`` now also removes units that have left the fort for good, like expelled citizens, from burrows
 - `idle-crafting`: remove a crafting job that lost its worker (e.g. to military training) instead of letting it block the workshop
 - `fix/corrupt-jobs`: also fixes hauling jobs whose worker is dead, gone, or no longer doing the job, so the items can be hauled again
+- `gui/notify`: clicking on a notification goes on to the next unit when the unit shown last is no longer in the list (e.g. it died), instead of starting over
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
