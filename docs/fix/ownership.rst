@@ -14,6 +14,12 @@ item" job. Missing room ownership links result in rooms becoming unused by the
 nominal owner and unclaimable by any other unit. In particular, nobles and
 administrators will not recognize that their room requirements are met.
 
+When a unit dies, the game can leave some of their rooms assigned to them. This
+tool unassigns bedrooms, offices, and dining halls from dead units so others can
+use them again. This includes units that die away from the fort, such as on a
+raid. A living spouse who shares the room keeps it. This tool does not unassign
+tombs.
+
 When enabled in `gui/control-panel`, `fix/ownership` will run once a day to
 validate and fix ownership links for items and rooms.
 
