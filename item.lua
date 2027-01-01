@@ -233,7 +233,7 @@ function condition_stockpiled(tab, negate)
     addPositiveOrNegative(tab, pred, negate)
 end
 
---- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"
+--- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"|"haul"
 --- @param conditions conditions
 --- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, nowebs : boolean, verbose : boolean }
 --- @param return_items boolean|nil
@@ -268,7 +268,8 @@ function execute(action, conditions, options, return_items)
             action == 'dump' and (item.flags.dump or item.flags.artifact) or
             action == 'undump' and not item.flags.dump or
             action == 'hide' and item.flags.hidden or
-            action == 'unhide' and not item.flags.hidden
+            action == 'unhide' and not item.flags.hidden or
+            action == 'haul' and item.stockpile_countdown == 0 and item.stockpile_delay == 0
         then
             goto skipitem
         end
@@ -310,6 +311,10 @@ function execute(action, conditions, options, return_items)
             item.flags.hidden = true
         elseif action == "unhide" and not options.dryrun then
             item.flags.hidden = false
+        elseif action == 'haul' and not options.dryrun then
+            -- the game checks at 0 whether the item needs hauling; each check that finds no job makes the delay longer
+            item.stockpile_countdown = 0
+            item.stockpile_delay = 0
         end
 
         if options.verbose then
@@ -334,7 +339,7 @@ function execute(action, conditions, options, return_items)
     return count, items, types
 end
 
---- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"
+--- @param action "melt"|"unmelt"|"forbid"|"unforbid"|"dump"|"undump"|"count"|"hide"|"unhide"|"haul"
 --- @param conditions conditions
 --- @param options { help : boolean, artifact : boolean, dryrun : boolean, bytype : boolean, owned : boolean, verbose : boolean }
 function executeWithPrinting (action, conditions, options)
@@ -497,5 +502,6 @@ elseif positionals[1] == 'unmelt'   then executeWithPrinting('unmelt', condition
 elseif positionals[1] == 'count'    then executeWithPrinting('count', conditions, options)
 elseif positionals[1] == 'hide'     then executeWithPrinting('hide', conditions, options)
 elseif positionals[1] == 'unhide'   then executeWithPrinting('unhide', conditions, options)
+elseif positionals[1] == 'haul'     then executeWithPrinting('haul', conditions, options)
 else qerror('main action not recognized')
 end

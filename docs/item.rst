@@ -13,7 +13,7 @@ items. Outputs the number of items that matched the filters and were modified.
 Usage
 -----
 
-``item [count|[un]forbid|[un]dump|[un]hide|[un]melt] [<filter options>] [<search>]``
+``item [count|[un]forbid|[un]dump|[un]hide|[un]melt|haul] [<filter options>] [<search>]``
 
 The ``count`` action counts up the items that are matched by the given filter
 options. Otherwise, the named property is set (or unset) on all the items
@@ -21,6 +21,14 @@ matched by the filter options. The counts reported when you actually apply a
 property might differ from those reported by ``count``, because applying a
 property skips over all items that already have the property set (see
 ``--dry-run``)
+
+The ``haul`` action makes the game check the matched items for hauling right
+away. The game checks an item less and less often the longer it lies around, up
+to about 5000 ticks (4 days) apart, so old items can stay where they are long
+after you make room for them in a stockpile. Whether an item gets hauled is
+still up to the game: the item must not be forbidden, and it needs a stockpile
+that accepts it and has room for it, and a dwarf who can reach it. Use
+`prioritize` to have the hauling jobs done sooner.
 
 The (optional) search string will filter by the item description. It will be
 interpreted as a Lua pattern, so any special regular expression characters
@@ -54,6 +62,10 @@ Examples
 
 ``item hide -t boulder --scattered``
     Hide all scattered boulders, i.e. those that are not in stockpiles.
+
+``item haul --scattered``
+    Have all items that are not in stockpiles checked for hauling now, for
+    example after you made a new stockpile.
 
 ``item unhide``
     Makes all hidden items visible again.
