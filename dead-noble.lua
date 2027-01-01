@@ -214,7 +214,7 @@ local function trace_sweep(nem, hf)
                     ent and ent.id or 'nil', best_prec)) then return end
     local wb = hf.info and hf.info.whereabouts
     if not gate(wb ~= nil, 'whereabouts present') then return end
-    if not gate(wb.state ~= whereabouts_type.army_died and wb.state ~= whereabouts_type.army_survived,
+    if not gate(wb.state ~= df.whereabouts_type.army_died and wb.state ~= df.whereabouts_type.army_survived,
                 ('whereabouts.state %d not in {army_died,army_survived}'):format(wb.state))
         then return end
     if not gate(wb.abs_smm_x ~= -1, 'abs_smm_x set') then return end

@@ -253,7 +253,8 @@ function getSelectionData()
         path_info = string.format("blocks[%d][%d][%d]",bpos.x,bpos.y,bpos.z)
         path_info_pattern = string.format("blocks%%[%d%%]%%[%d%%]%%[%d%%]",bpos.x,bpos.y,bpos.z)
     else
-        print(help)
+        print(dfhack.script_help())
+        qerror('No selection specified.')
     end
     if args.getfield then
         selection = findPath(selection,args.getfield)
@@ -529,7 +530,7 @@ function presentField(path, field, value)
     return output
 end
 
-function presentValue(field, value)
+function presentValue(presentedField, field, value)
     local output = ""
     if not args.nopointers or not string.find(tostring(value), "0x%x%x%x%x%x%x") then
         if not args.debugdata then
@@ -538,7 +539,7 @@ function presentValue(field, value)
             if args.oneline then
                 output = string.format(" %s [%s]", value, value._kind)
             else
-                local N = math.min(90, string.len(indented_field))
+                local N = math.min(90, string.len(presentedField))
                 local newline_indent = string.format("%" .. N .. "s", "")
                 output = string.format("%s %s\n%s [has metatable; _kind: %s]", output, value, newline_indent, value._kind)
             end
@@ -597,7 +598,7 @@ function printParents(path, field, value)
             value_printed = true
             cur_path = appendField(cur_path, word)
             local f = presentField(path, field, value)
-            local v = presentValue(field, value)
+            local v = presentValue(f, field, value)
             print(f .. v .. presentDebugData(f, field, value))
         end
         cur_depth = cur_depth + 1
@@ -626,7 +627,7 @@ function printField(path, field, value, bprinted_parent)
                     field = string.format("%s[%d][%d]", field,tilex,tiley)
                 end
                 local f = presentField(path, field, value)
-                local v = presentValue(field, value)
+                local v = presentValue(f, field, value)
                 print(f .. v .. presentDebugData(f, field, value))
             end
             return true

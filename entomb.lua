@@ -172,7 +172,7 @@ end
 
 -- Adapted from scripts/internal/caravan/pedestal.lua::is_displayable_item()
 -- Allow checks for possible use case of interring arbitrary items.
-local function isMoveableItem(tomb, coffin, item, options)
+local function isMoveableItem(tomb, item, options)
     if not item or
         -- Allow forbid/dump/melt designated items to be valid.
         item.flags.hostile or
@@ -183,7 +183,9 @@ local function isMoveableItem(tomb, coffin, item, options)
         item.flags.trader or
         item.flags.owned or
         item.flags.garbage_collect or
-        item.flags.on_fire
+        item.flags.on_fire or
+        -- Item is part of a building, on display or already interred.
+        item.flags.in_building
     then
         return false
     end
@@ -209,15 +211,6 @@ local function isMoveableItem(tomb, coffin, item, options)
     end
     if not dfhack.maps.isTileVisible(xyz2pos(dfhack.items.getPosition(item))) then
         return false
-    end
-    if item.flags.in_building then
-        local building = dfhack.items.getHolderBuilding(item)
-        -- Item is already interred.
-        if building and building == coffin then return false end
-        for _, containedItem in ipairs(building.contained_items) do
-            -- Item is part of a building.
-            if item == contained_item.item then return false end
-        end
     end
     return true
 end
@@ -255,7 +248,7 @@ function AddBurialItems(unit, tomb, options)
     if not coffin then
         print(string.format(strCannotInter, strNoCoffin))
     elseif item then
-        if isMoveableItem(tomb, coffin, item, options) and
+        if isMoveableItem(tomb, item, options) and
             not isAlreadyBurialItem(unit, item)
         then
             strItemName = item and dfhack.items.getReadableDescription(item) or nil
@@ -273,7 +266,7 @@ function AddBurialItems(unit, tomb, options)
             local x, y, _ = dfhack.items.getPosition(blockItem)
             if x == cursor.x and y == cursor.y then
                 item = blockItem
-                if isMoveableItem(tomb, coffin, item, options) and
+                if isMoveableItem(tomb, item, options) and
                     not isAlreadyBurialItem(unit, item)
                 then
                     strItemName = item and dfhack.items.getReadableDescription(item) or nil
@@ -338,7 +331,7 @@ local function InterItems(tomb, unit, options)
     if coffin then
         for _, item_id in ipairs(corpseParts) do
             local item = df.item.find(item_id)
-            if isMoveableItem(tomb, coffin, item, options) then
+            if isMoveableItem(tomb, item, options) then
                 if options.teleport then
                     TeleportToCoffin(tomb, coffin, item)
                 elseif options.haulNow then

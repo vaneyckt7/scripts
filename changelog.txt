@@ -61,6 +61,11 @@ Template for new versions:
 - `fix/corrupt-jobs`: also fixes hauling jobs whose worker is dead, gone, or no longer doing the job, so the items can be hauled again
 - `gui/notify`: clicking on a notification goes on to the next unit when the unit shown last is no longer in the list (e.g. it died), instead of starting over
 - `quickfort`: farm plots on stone now need mud on the tile itself, not just somewhere in the same 16x16 map block, and applying a farm plot blueprint to muddy stone a second time no longer errors
+- `gui/unit-info-viewer`: fix error when viewing a dead unit, and show the current age of a resurrected unit instead of its age at death
+- `entomb`: fix error when adding an item that is part of a building; such items are now refused
+- `dead-noble`: fix error in ``dead-noble trace`` after the whereabouts check
+- `devel/query`: fix error when ``--debugdata`` shows a structure, and show the help when no selection is given
+- `repeat`: ``repeat --help`` now shows the help instead of ``nil``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

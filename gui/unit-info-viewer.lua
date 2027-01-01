@@ -195,7 +195,7 @@ end
 -- dead-dead not undead-dead
 local function get_death_event(unit)
     if not dfhack.units.isKilled(unit) or unit.hist_figure_id == -1 then return end
-    local events = df.global.world.history.events2
+    local events = df.global.world.history.events_death
     for idx = #events - 1, 0, -1 do
         local e = events[idx]
         if df.history_event_hist_figure_diedst:is_instance(e) and e.victim_hf == unit.hist_figure_id then
@@ -207,7 +207,7 @@ end
 -- if undead/ghostly dead or dead-dead
 local function get_death_incident(unit)
     if unit.counters.death_id > -1 then
-        return df.global.world.incidents.all[unit.counters.death_id]
+        return df.incident.find(unit.counters.death_id)
     end
 end
 
@@ -218,23 +218,7 @@ local function get_age_chunk(unit)
     local birth_date = ident and Time{year=ident.birth_year, ticks=ident.birth_second} or
         Time{year=unit.birth_year, ticks=unit.birth_time}
 
-    local death_date
-    local event = get_death_event(unit)
-    if event then
-        death_date = Time{year=e.year, ticks=e.seconds}
-    end
-    local incident = get_death_incident(unit)
-    if not death_date and incident then
-        death_date = Time{year=incident.event_year, ticks=incident.event_time}
-    end
-
-    local age
-    if death_date then
-        age = death_date - birth_date
-    else
-        local cur_date = Time{year=df.global.cur_year, ticks=df.global.cur_year_tick}
-        age = cur_date - birth_date
-    end
+    local age = Time{year=df.global.cur_year, ticks=df.global.cur_year_tick} - birth_date
 
     local age_str
     if age.year > 1 then
@@ -296,7 +280,7 @@ end
 
 local function get_dead_str(unit)
     local incident = get_death_incident(unit)
-    if incident and incident.missing then
+    if incident and incident.flags.announced_missing and not incident.flags.discovered then
         return ' is missing.', COLOR_WHITE
     end
 
