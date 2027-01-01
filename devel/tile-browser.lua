@@ -47,6 +47,7 @@ function TileBrowser:init()
             frame={b=0, l=0},
             label='Prev',
             key='KEYBOARD_CURSOR_UP_FAST',
+            can_hide_key=false, -- the arrow label below is drawn over the key
             auto_width=true,
             on_activate=self:callback('shift_start_index', -1000),
         },
@@ -58,6 +59,7 @@ function TileBrowser:init()
             frame={b=0, l=18},
             label='Next',
             key='KEYBOARD_CURSOR_DOWN_FAST',
+            can_hide_key=false, -- the arrow label below is drawn over the key
             auto_width=true,
             on_activate=self:callback('shift_start_index', 1000),
         },

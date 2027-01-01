@@ -388,7 +388,7 @@ function AutocompletePanel:init()
         widgets.Label{
             frame={l=0, t=3},
             text={
-                {key='CUSTOM_CTRL_F', key_sep=': ', on_activate=open_filter_panel, text='Tags:'},
+                {key='CUSTOM_CTRL_F', key_sep=': ', on_activate=open_filter_panel, text='Tags:', can_hide_key=true},
                 {gap=1, pen=get_filter_pen, text=get_filter_text},
             },
             on_click=open_filter_panel,

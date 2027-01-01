@@ -62,6 +62,7 @@ function Teleport:init()
             frame={l=0},
             label='Teleport units to mouse cursor',
             key='CUSTOM_CTRL_T',
+            can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
             auto_width=true,
             on_activate=self:callback('do_teleport'),
             enabled=function()

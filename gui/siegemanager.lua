@@ -519,6 +519,7 @@ function SiegeManager:init()
             widgets.HotkeyLabel {
                 frame = {b=3, l=(i - 1)*2},
                 key = action_button_keybinds[i],
+                can_hide_key = false, -- part of a row of keys
                 key_sep = i == #action_button_order and ': ' or '',
                 label = i == #action_button_order and 'Set Action' or '',
                 on_activate = self:callback('set_action', action_button),

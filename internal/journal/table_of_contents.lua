@@ -49,6 +49,7 @@ function TableOfContents:init()
         widgets.HotkeyLabel{
             frame={b=1, l=0},
             key='A_MOVE_N_DOWN',
+            can_hide_key=false, -- the arrow label below is drawn over the key
             label='Prev Section',
             auto_width=true,
             on_activate=self:callback('previousSection'),
@@ -62,6 +63,7 @@ function TableOfContents:init()
         widgets.HotkeyLabel{
             frame={b=0, l=0},
             key='A_MOVE_S_DOWN',
+            can_hide_key=false, -- the arrow label below is drawn over the key
             label='Next Section',
             auto_width=true,
             on_activate=self:callback('nextSection'),

@@ -17,3 +17,31 @@ function test.set_boolean_preference_from_string()
         expect.eq(true, prefs.TEST_BOOL_PREF.val)
     end)
 end
+
+function test.hide_hotkeys_lays_out_overlays_and_open_windows_again()
+    local gui = require('gui')
+    local overlay = require('plugins.overlay')
+    local pref = reqscript('internal/control-panel/registry').PREFERENCES_BY_NAME.HIDE_HOTKEYS
+    local old_val = pref.get_fn()
+
+    local screen = gui.ZScreen{}:show()
+    -- windows below a DF screen must be laid out too
+    local df_screen = df.viewscreen_dwarfmodest:new()
+    dfhack.screen.show(df_screen)
+    dfhack.with_finalize(function()
+        pref.set_fn(old_val)
+        dfhack.screen.dismiss(df_screen)
+        screen:dismiss()
+    end, function()
+        mock.patch({{overlay, 'reposition_widgets', mock.func()}, {screen, 'onResize', mock.func()}}, function()
+            pref.set_fn(true)
+            expect.true_(gui.HIDE_HOTKEYS)
+            expect.eq(1, overlay.reposition_widgets.call_count)
+            expect.eq(1, screen.onResize.call_count)
+            pref.set_fn(false)
+            expect.false_(gui.HIDE_HOTKEYS)
+            expect.eq(2, overlay.reposition_widgets.call_count)
+            expect.eq(2, screen.onResize.call_count)
+        end)
+    end)
+end

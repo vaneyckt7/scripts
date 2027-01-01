@@ -24,6 +24,7 @@ function FollowMousePage:init()
             view_id='lock',
             frame={t=1, l=0},
             key='CUSTOM_CTRL_M',
+            can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
             label='Lock target:',
             initial_option=false,
         },

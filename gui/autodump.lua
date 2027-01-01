@@ -46,6 +46,7 @@ function Autodump:init()
             frame={l=0},
             label='Dump to tile under mouse cursor',
             key='CUSTOM_CTRL_D',
+            can_hide_key=false, -- the key uses the tile under the mouse, which a click can't choose
             auto_width=true,
             on_activate=self:callback('do_dump'),
             enabled=function() return dfhack.gui.getMousePos() end,

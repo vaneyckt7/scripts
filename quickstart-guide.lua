@@ -72,6 +72,7 @@ function Quickstart:init()
           label='Back',
           auto_width=true,
           key='KEYBOARD_CURSOR_LEFT',
+          can_hide_key=false, -- the arrow label below is drawn over the key
           on_activate=prev_page_fn,
           active=is_not_first_page_fn,
           enabled=is_not_first_page_fn,
@@ -96,6 +97,7 @@ function Quickstart:init()
           label='Next',
           auto_width=true,
           key='KEYBOARD_CURSOR_RIGHT',
+          can_hide_key=false, -- the arrow label below is drawn over the key
           on_activate=next_page_fn,
           active=is_not_last_page_fn,
           enabled=is_not_last_page_fn,

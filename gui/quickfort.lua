@@ -326,7 +326,8 @@ function Quickfort:init()
                     {text=self:callback('get_invalid_tiles')}},
                 text_dpen=COLOR_RED,
                 disabled=self:callback('has_invalid_tiles')}}},
-        widgets.HotkeyLabel{key='CUSTOM_SHIFT_L',
+        -- the keys of this and the undo label act on the tile under the mouse, which a click on the label can't choose
+        widgets.HotkeyLabel{key='CUSTOM_SHIFT_L', can_hide_key=false,
             label=self:callback('get_lock_cursor_label'),
             active=function() return self.blueprint_name end,
             enabled=function() return self.blueprint_name end,
@@ -458,7 +459,7 @@ function Quickfort:init()
             active=function() return self.blueprint_name end,
             enabled=function() return self.blueprint_name end,
             on_activate=self:callback('do_command', 'orders', true)},
-        widgets.HotkeyLabel{key='CUSTOM_SHIFT_U', label='Undo blueprint',
+        widgets.HotkeyLabel{key='CUSTOM_SHIFT_U', can_hide_key=false, label='Undo blueprint',
             active=function() return self.blueprint_name end,
             enabled=function() return self.blueprint_name end,
             on_activate=self:callback('do_command', 'undo')},
