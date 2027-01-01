@@ -41,6 +41,7 @@ function heal(unit, resurrect, keep_corpse)
             unit.flags2.killed = false
             unit.flags3.ghostly = false -- TO DO: check whether ghost is currently walking through walls before removing ghostliness
             unit.ghost_info = nil
+            unit.counters.death_id = -1 -- else units that see a corpse or body part left from this death still get a "saw a dead body" thought
 
             local _, occupancy = dfhack.maps.getTileFlags(pos2xyz(unit.pos))
             occupancy.unit_grounded = true -- it's simpler to always set the tile occupancy to unit_grounded, as determining whether occupancy.unit is correct would require one to check for the presence of other units on that tile

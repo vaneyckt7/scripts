@@ -46,6 +46,7 @@ Template for new versions:
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
 - `catsplosion`, `gui/family-affairs`: also set the due date that the game keeps on the mother's historical figure, and schedule the birth for that day, so she can give birth after leaving the map
 - `gui/family-affairs`: a pregnancy term chosen in adventure mode now lasts that many months instead of under two days
+- `full-heal`: units brought back to life with ``-r`` no longer give others a "saw a dead body" thought when their old corpse or body parts are seen
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
