@@ -69,6 +69,12 @@ enhanced move trade goods screen. You'll get a searchable, sortable list of all
 your tradeable items, with hotkeys to quickly select or deselect all visible
 items.
 
+You can also search for the number of the stockpile that an item is on. For
+example, search for ``#5#`` to list only the items on Stockpile #5. Without the
+closing ``#``, the search matches the start of the number, so ``#5`` also finds
+#50 to #59. A group of items is listed if any of them are on that stockpile, so
+turn off grouping if you only want to select the items that are actually there.
+
 There are filter sliders for selecting items of various condition levels and
 quality. For example, you can quickly trade all your tattered, frayed, and worn
 clothing by setting the condition slider to include from tattered to worn, then

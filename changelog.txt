@@ -93,6 +93,7 @@ Template for new versions:
 - `gui/design`: remember settings such as priority, auto-commit, line thickness, and spacing for the next time the tool is opened
 - `agitation-rebalance`: once per day, vaporize cavern invaders that arrived more than a season ago; invaders that you keep on a chain, or that are being led there, are no longer counted or vaporized
 - `quickfort`: ``#build`` blueprints with a ``route`` or ``take_from`` property on a track stop now add the hauling route stop when a track stop is already on that tile
+- `caravan`: the search field in the move goods dialog now accepts digits and ``#``, and finds items by the number of the stockpile they are on (e.g. ``#5#``)
 
 ## Removed
 

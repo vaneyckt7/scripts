@@ -36,17 +36,17 @@ local function sort_base(a, b)
 end
 
 local function sort_by_name_desc(a, b)
-    if a.search_key == b.search_key then
+    if a.name_key == b.name_key then
         return sort_base(a, b)
     end
-    return a.search_key < b.search_key
+    return a.name_key < b.name_key
 end
 
 local function sort_by_name_asc(a, b)
-    if a.search_key == b.search_key then
+    if a.name_key == b.name_key then
         return sort_base(a, b)
     end
-    return a.search_key > b.search_key
+    return a.name_key > b.name_key
 end
 
 local function sort_by_value_desc(a, b)
@@ -189,7 +189,7 @@ function MoveGoods:init()
             view_id='search',
             frame={l=27, t=0, r=1},
             label_text='Search: ',
-            on_char=function(ch) return ch:match('[%l -]') end,
+            on_char=function(ch) return ch:match('[%l%d# -]') end,
         },
         widgets.Panel{
             frame={t=2, l=0, r=0, h=18},
@@ -517,6 +517,13 @@ local function make_container_search_key(item, desc, contained)
     return table.concat(words, ' ')
 end
 
+-- lets the item be found by the number of the stockpile it is on; the closing '#' lets '#5#' find #5 but not #50
+local function get_stockpile_key(pos)
+    local bld = dfhack.buildings.findAtTile(pos)
+    if not df.building_stockpilest:is_instance(bld) then return '' end
+    return (' #%d#'):format(bld.stockpile_number)
+end
+
 local function get_cache_index(group_items, inside_containers)
     local val = 1
     if group_items then val = val + 1 end
@@ -636,12 +643,16 @@ function MoveGoods:build_choices(scan)
         end
         local is_requested = has_caravans and dfhack.items.isRequestedTradeGood(item)
         local desc = dfhack.items.getReadableDescription(item)
+        local stockpile_key = get_stockpile_key(pos)
         local subgroups = groups[desc]
         local group = subgroups and subgroups[value]
         local data
         if group then
             data = group.data
-            data.items[item_id] = {item=item, pending=is_pending, banned=is_banned, risky=is_risky, requested=is_requested}
+            if not group.search_key:find(stockpile_key, 1, true) then
+                group.search_key = group.search_key .. stockpile_key
+            end
+            data.items[item_id] = {item=item, pending=is_pending, banned=is_banned, risky=is_risky, requested=is_requested, stockpile_key=stockpile_key}
             data.quantity = data.quantity + 1
             data.dist = math.min(data.dist or math.huge, dist)
             data.selected = data.selected + (is_pending and 1 or 0)
@@ -656,7 +667,7 @@ function MoveGoods:build_choices(scan)
                 desc=desc,
                 per_item_value=value,
                 item=item, -- a representative item that we can use for filtering later
-                items={[item_id]={item=item, pending=is_pending, banned=is_banned, risky=is_risky, requested=is_requested}},
+                items={[item_id]={item=item, pending=is_pending, banned=is_banned, risky=is_risky, requested=is_requested, stockpile_key=stockpile_key}},
                 item_type=item:getType(),
                 item_subtype=item:getSubtype(),
                 quantity=1,
@@ -673,14 +684,15 @@ function MoveGoods:build_choices(scan)
                 has_ethical=has_ethical,
                 ethical_mixed=is_ethical_mixed,
             }
-            local search_key
+            local name_key
             if not inside_containers and flags.container and is_container(item) then
-                search_key = make_container_search_key(item, desc, contained)
+                name_key = make_container_search_key(item, desc, contained)
             else
-                search_key = common.make_search_key(desc)
+                name_key = common.make_search_key(desc)
             end
             local entry = {
-                search_key=search_key,
+                name_key=name_key, -- for sorting, so stockpile numbers don't affect the order
+                search_key=name_key .. stockpile_key,
                 icon=curry(get_entry_icon, data),
                 data=data,
             }
@@ -755,6 +767,7 @@ function MoveGoods:build_nogroup(scan)
             nogroup_choice.icon = curry(get_entry_icon, data, item_id)
             nogroup_choice.text = make_choice_text(item_data.item.flags.in_building,
                 data.dist, data.per_item_value, 1, data.desc, cache_threshold)
+            nogroup_choice.search_key = group.name_key .. item_data.stockpile_key
             nogroup_choice.item_id = item_id
             table.insert(nogroup_choices, nogroup_choice)
             processed = processed + 1
