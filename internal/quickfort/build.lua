@@ -119,6 +119,7 @@ local function is_valid_tile_has_space(pos)
 end
 
 local function is_valid_tile_has_space_or_is_ramp(pos)
+    if not is_valid_tile_base(pos) then return false end
     local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
     return is_valid_tile_has_space(pos) or shape == df.tiletype_shape.RAMP
 end
