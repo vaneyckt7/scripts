@@ -1,12 +1,15 @@
 --@enable = true
 --@module = true
 
+local argparse = require('argparse')
 local repeatutil = require("repeat-util")
 
 --- constants
 
 local focus_threshold = -9000
 local dependence_threshold = 33600 * 2
+-- each search checks every meal or drink in the fort, so many units at once would freeze the game
+local max_searches_per_run = 3
 
 --- utility functions
 
@@ -170,6 +173,7 @@ end
 local GLOBAL_KEY = 'immortal-cravings'
 
 enabled = enabled or false
+visitors = visitors or false
 function isEnabled()
     return enabled
 end
@@ -177,6 +181,7 @@ end
 local function persist_state()
     dfhack.persistent.saveSiteData(GLOBAL_KEY, {
         enabled=enabled,
+        visitors=visitors,
     })
 end
 
@@ -185,6 +190,7 @@ local function load_state()
     -- load persistent data
     local persisted_data = dfhack.persistent.getSiteData(GLOBAL_KEY, {})
     enabled = persisted_data.enabled or false
+    visitors = persisted_data.visitors or false
 end
 
 DrinkAlcohol = df.need_type.DrinkAlcohol
@@ -198,18 +204,21 @@ local function unit_loop()
     debug(('immortal-cravings: running unit loop (%d watched units)'):format(#watched))
     ---@type integer[]
     local kept = {}
+    local searches = 0
     for _, unit_id in ipairs(watched) do
         local unit = df.unit.find(unit_id)
         if
             not unit or not dfhack.units.isActive(unit) or
-            unit.flags1.caged or unit.flags1.chained
+            unit.flags1.caged or unit.flags1.chained or
+            (unit.flags2.visitor and not is_invited_visitor(unit))
         then
             goto next_unit
         end
-        if not dfhack.units.isJobAvailable(unit) then
-            debug("immortal-cravings: skipping busy"..dfhack.units.getReadableName(unit))
+        if searches == max_searches_per_run or not dfhack.units.isJobAvailable(unit) then
+            debug("immortal-cravings: postponing "..dfhack.units.getReadableName(unit))
             table.insert(kept, unit.id)
         else
+            searches = searches + 1
             -- unit is alcohol dependent and approaching withdrawal symptoms
             if needs_alcohol(unit) then
                 goDrink(unit)
@@ -238,19 +247,44 @@ end
 
 
 
+---whether a unit craves food or drink that it does not get by itself
+---@param unit df.unit
+---@return boolean
+function has_unmet_craving(unit)
+    return unit.counters2.stomach_content == 0 and
+        (dfhack.units.getFocusPenalty(unit, DrinkAlcohol, EatGoodMeal) < focus_threshold or
+        needs_alcohol(unit)) or false
+end
+
+---uninvited guests, invaders and guests who are leaving do not count
+---@param unit df.unit
+---@return boolean
+function is_invited_visitor(unit)
+    return unit.flags2.visitor and not unit.flags2.visitor_uninvited and
+        dfhack.units.isActive(unit) and dfhack.units.isSane(unit) and
+        not dfhack.units.isInvader(unit) and not dfhack.units.isForest(unit)
+end
+
 ---main loop: look for citizens with personality needs for food/drink but w/o physiological need
+---and, if allowed, for visitors with such needs
 local function main_loop()
     debug('immortal-cravings watching:')
     watched = {}
     for _, unit in ipairs(dfhack.units.getCitizens(false, false)) do
         if
             (is_active_caste_flag(unit, 'NO_DRINK') or is_active_caste_flag(unit, 'NO_EAT')) and
-            unit.counters2.stomach_content == 0 and
-            (dfhack.units.getFocusPenalty(unit, DrinkAlcohol, EatGoodMeal) < focus_threshold or
-            needs_alcohol(unit))
+            has_unmet_craving(unit)
         then
             table.insert(watched, unit.id)
             debug('  ' .. dfhack.df2console(dfhack.units.getReadableName(unit)))
+        end
+    end
+    if visitors then
+        for _, unit in ipairs(df.global.world.units.active) do
+            if is_invited_visitor(unit) and has_unmet_craving(unit) then
+                table.insert(watched, unit.id)
+                debug('  ' .. dfhack.df2console(dfhack.units.getReadableName(unit)))
+            end
         end
     end
 
@@ -278,6 +312,7 @@ end
 dfhack.onStateChange[GLOBAL_KEY] = function(sc)
     if sc == SC_MAP_UNLOADED then
         enabled = false
+        visitors = false
         -- repeat-util will cancel the loops on unload
         return
     end
@@ -290,6 +325,14 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
     start()
 end
 
+if dfhack_flags.module then
+    return
+end
+
+if df.global.gamemode ~= df.game_mode.DWARF or not dfhack.isMapLoaded() then
+    qerror('this tool requires a loaded fort')
+end
+
 if dfhack_flags.enable then
     if dfhack_flags.enable_state then
         enabled = true
@@ -299,4 +342,18 @@ if dfhack_flags.enable then
         stop()
     end
     persist_state()
+    return
 end
+
+local command, value = ...
+if command == 'visitors' then
+    visitors = argparse.boolean(value, 'visitors')
+    persist_state()
+    if enabled then
+        main_loop() -- add or drop visitors now instead of at the next scheduled run
+    end
+elseif command and command ~= 'status' then
+    qerror('unknown command: ' .. command)
+end
+print(('immortal-cravings is %s and %s visitors'):format(
+    enabled and 'enabled' or 'disabled', visitors and 'includes' or 'ignores'))

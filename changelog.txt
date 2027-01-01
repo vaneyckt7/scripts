@@ -35,6 +35,7 @@ Template for new versions:
 - `gui/gm-editor`: press Alt-F to follow the selection: the open editor jumps to each unit, item, building, stockpile, or zone you click on
 - `pref-adjust`: new ``stop_mandates`` command changes the item preferences of nobles to colors so they stop making mandates. Enable ``stop-mandates`` in `gui/control-panel` to also cover new nobles.
 - `gui/design`: new "Dig or construct as needed" option for stairs, ramps, and buildings: digs where there is rock or soil to dig and constructs everywhere else
+- `immortal-cravings`: new ``visitors`` setting (``immortal-cravings visitors yes``) that lets visitors satisfy their needs for food and drink too
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
