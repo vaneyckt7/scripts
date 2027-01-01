@@ -29,6 +29,7 @@ Template for new versions:
 ## New Tools
 
 ## New Features
+- `gui/notify`: new ``creatures_adv`` notification (disabled by default) that lists the creatures in your line of sight in adventure mode
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 
 ## Fixes

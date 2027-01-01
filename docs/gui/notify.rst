@@ -28,3 +28,10 @@ the target. If there are multiple targets, each successive click on the
 notification (or press of the :kbd:`Enter` key) will zoom to the next target.
 You can also shift click (or press :kbd:`Shift`:kbd:`Enter`) to zoom to the
 previous target.
+
+The ``creatures_adv`` notification for adventure mode is disabled by default. It
+lists all creatures in your line of sight, except for your companions and pets:
+enemies first, then historical figures, then all others. Clicking on it zooms to
+the next creature and moves the name of that creature to the front of the list.
+A hostile creature counts as an enemy once it is in a fight with you or a
+companion. Undead and megabeasts count right away.
