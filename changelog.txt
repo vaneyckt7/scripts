@@ -53,6 +53,7 @@ Template for new versions:
 - `add-recipe`: ``add-recipe single`` no longer adds a recipe the civ already knows a second time, and adds digging tools and training weapons to the civ's own lists for them instead of to its normal weapons
 - `add-recipe`: show a clear error outside fortress mode, instead of a Lua traceback or adding recipes to an unrelated group
 - `gui/sandbox`: animals spawned as ``independent/wild`` are now listed as wild animals instead of friendly ones, and cage traps can catch them
+- `gui/sandbox`: the "Conditions" tab now lists the conditions of the current world, so you can spawn vampires, necromancers, werebeasts, and other cursed or undead units
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

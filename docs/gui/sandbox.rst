@@ -18,6 +18,12 @@ You can choose whether spawned units are:
 - friendly
 - citizens/pets (only available when launching from fort mode)
 
+To spawn a vampire, a necromancer, a werebeast, or another cursed or undead
+unit, choose it in the "Conditions" tab of the unit creation window. The list
+shows the conditions that were generated for your world, so the same name can
+appear more than once. For example, necromancers with the same name can have
+different powers.
+
 Note that if you create new citizens and you're not using `autolabor`, you'll
 have to got into the labors screen and make at least one change (any change) to
 get DF to assign them labors. Otherwise they'll stand around with "No job".
