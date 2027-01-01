@@ -52,6 +52,7 @@ Template for new versions:
 - `gui/family-affairs`: a pregnancy term chosen in adventure mode now lasts that many months instead of under two days
 - `full-heal`: units brought back to life with ``-r`` no longer give others a "saw a dead body" thought when their old corpse or body parts are seen
 - `quickfort`: constructions, machines, and bridges are no longer planned on undiscovered ramps, and no longer stop with an error on ramps that are under water or magma or already have a building
+- `fix/dead-units`: ``--burrow`` now also removes units that have left the fort for good, like expelled citizens, from burrows
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

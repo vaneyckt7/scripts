@@ -1,3 +1,5 @@
+--@module = true
+
 local argparse = require('argparse')
 
 local units = df.global.world.units.active
@@ -44,20 +46,51 @@ local function scrub_active()
     end
 end
 
-local function scrub_burrows()
-    for _, burrow in ipairs(df.global.plotinfo.burrows.list) do
-        local units_to_remove = {}
-        for _, unit_id in ipairs(burrow.units) do
-            local unit = df.unit.find(unit_id)
-            if unit and dfhack.units.isDead(unit) then
-                table.insert(units_to_remove, unit)
-            end
-        end
-        count = count + #units_to_remove
-        for _, unit in ipairs(units_to_remove) do
-            dfhack.burrows.setAssignedUnit(burrow, unit, false)
+-- Living fort members and squad members keep their burrows while they are away, e.g. on a mission
+local function get_unit_ids_that_may_return(fort)
+    local unit_ids = {}
+    for _, histfig in ipairs(fort.hist_figures) do
+        if histfig.died_year == -1 then
+            unit_ids[histfig.unit_id] = true
         end
     end
+    -- residents can be in a squad without being a member of the fort
+    for _, squad_id in ipairs(fort.squads) do
+        local squad = df.squad.find(squad_id)
+        for _, position in ipairs(squad and squad.positions or {}) do
+            local histfig = df.historical_figure.find(position.occupant)
+            if histfig and histfig.died_year == -1 then
+                unit_ids[histfig.unit_id] = true
+            end
+        end
+    end
+    return unit_ids
+end
+
+function scrub_burrows()
+    local fort = df.global.plotinfo.main.fortress_entity
+    if not fort then return end
+    local may_return = get_unit_ids_that_may_return(fort)
+    for _, burrow in ipairs(df.global.plotinfo.burrows.list) do
+        for i=#burrow.units-1,0,-1 do
+            local unit_id = burrow.units[i]
+            local unit = df.unit.find(unit_id)
+            -- when a unit leaves the map, the game clears the unit's own list of burrows, but not the burrow's list of units
+            local has_left = not unit or not dfhack.burrows.isAssignedUnit(burrow, unit)
+            if (unit and dfhack.units.isDead(unit)) or (has_left and not may_return[unit_id]) then
+                if unit then
+                    dfhack.burrows.setAssignedUnit(burrow, unit, false)
+                else
+                    burrow.units:erase(i)
+                end
+                count = count + 1
+            end
+        end
+    end
+end
+
+if dfhack_flags.module then
+    return
 end
 
 local args = {...}
@@ -73,5 +106,5 @@ argparse.processArgsGetopt(args, {
 })
 
 if count > 0 or not quiet then
-    print('Dead units scrubbed: ' .. count)
+    print('Units scrubbed: ' .. count)
 end
