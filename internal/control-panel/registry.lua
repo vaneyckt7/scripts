@@ -156,6 +156,9 @@ COMMANDS_BY_IDX = {
     {command='realistic-melting', help_command='tweak', group='gameplay', mode='tweak',
         desc='Fixes metal duplication exploits by setting the melt return for all items to ~95%, reduced by 10% for each wear level.'},
     {command='starvingdead', group='gameplay', mode='enable'},
+    {command='stop-mandates', help_command='pref-adjust', group='gameplay', mode='repeat',
+        desc='Change the item preferences of nobles to colors so they stop making mandates.',
+        params={'--time', '7', '--timeUnits', 'days', '--command', '[', 'pref-adjust', 'stop_mandates', ']'}},
     {command='timestream', group='gameplay', mode='enable'},
     {command='work-now', group='gameplay', mode='enable'},
 }
