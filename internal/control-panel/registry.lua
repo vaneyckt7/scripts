@@ -82,7 +82,7 @@ COMMANDS_BY_IDX = {
     --    params={'--time', '449', '--timeUnits', 'ticks', '--command', '[', 'fix/archery-practice', '-q', ']'}},
     {command='fix/blood-del', group='bugfix', mode='run', default=true},
     {command='fix/dead-units', group='bugfix', mode='repeat', default=true,
-        desc='Fix units still being assigned to burrows after death.',
+        desc='Fix units still being assigned to burrows after they die or leave the fort.',
         params={'--time', '7', '--timeUnits', 'days', '--command', '[', 'fix/dead-units', '--burrow', '-q', ']'}},
     {command='fix/dry-buckets', group='bugfix', mode='repeat', default=true,
         desc='Allow discarded water buckets and clogged wells to be used again.',
