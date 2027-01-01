@@ -91,7 +91,9 @@ local function has_mud(pos)
     local block = dfhack.maps.getTileBlock(pos)
     for _, bev in ipairs(block.block_events) do
         if bev:getType() ~= df.block_square_event_type.material_spatter then goto continue end
-        if bev.mat_type == df.builtin_mats.MUD and bev.mat_state == df.matter_state.Solid then
+        if bev.mat_type == df.builtin_mats.MUD and bev.mat_state == df.matter_state.Solid and
+            bev.amount[pos.x%16][pos.y%16] > 0
+        then
             return true
         end
         ::continue::
@@ -100,7 +102,10 @@ local function has_mud(pos)
 end
 
 local function is_valid_tile_farm(pos)
-    return is_valid_tile_dirt(pos) or (is_floor(pos) and has_mud(pos))
+    if is_valid_tile_dirt(pos) then return true end
+    -- DF allows farm plots on other muddy floors, including the top of a brook, but not on branches that are part of a tree trunk
+    return is_valid_tile_base(pos) and is_floor(pos) and has_mud(pos) and
+            df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape ~= df.tiletype_shape.TRUNK_BRANCH
 end
 
 -- essentially, anywhere you could build a construction, plus constructed floors
