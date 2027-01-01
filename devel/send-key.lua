@@ -1,36 +1,39 @@
--- send a key to the current screen or a parent
---[====[
+-- Send keys, one after another, to the current screen or a parent
+local gui = require('gui')
 
-devel/send-key
-==============
-Send a key to the current screen or a parent. If you are trying to dismiss
-a screen, `devel/pop-screen` may be more useful, particularly if the screen
-is unresponsive to ``Esc``.
-
-Usage::
-
-    devel/send-key KEY_NAME [X]
-
-* ``KEY_NAME`` is the name of an ``interface_key`` - a full list of valid
-  names can be obtained by running ``lua @df.interface_key``, looking in
-  ``data/init/interface.txt``, or by checking ``df.keybindings.xml`` in
-  the df-structures repository.
-
-* ``X`` (optional) - if specified, the key is sent to the screen ``X`` screens
-  above the current screen in the screen stack (e.g. ``1`` corresponds to the
-  current screen's parent)
-
-]====]
 local args = {...}
-local key = df.interface_key[args[1]]
-if not key then qerror('Unrecognized key') end
-local gui = require 'gui'
-local p = tonumber(args[2])
-local scr = dfhack.gui.getCurViewscreen()
-if p ~= nil then
-    while p > 0 do
-        p = p - 1
-        scr = scr.parent
-    end
+local depth = tonumber(args[#args])
+if depth then table.remove(args) end
+if #args == 0 then qerror('No key specified') end
+for _, key in ipairs(args) do
+    if not df.interface_key[key] then qerror('Unrecognized key: ' .. key) end
 end
-gui.simulateInput(scr, key)
+
+local function send_key(i)
+    local scr = dfhack.gui.getCurViewscreen(true)
+    for _ = 1, depth or 0 do
+        scr = scr.parent
+        if not scr then qerror('No screen at depth ' .. depth) end
+    end
+    gui.simulateInput(scr, args[i])
+    if not args[i + 1] then return end
+    -- DF ignores some keys until the screen has run a frame after the previous key. A closing screen, such as the menu that ran
+    -- this command, takes over the frame that removes it, so wait until the same open screen is on top two frames in a row.
+    local function send_next_key(last_top)
+        local top = dfhack.gui.getCurViewscreen()
+        if top == last_top and not dfhack.screen.isDismissed(top) then
+            send_key(i + 1)
+        else
+            dfhack.timeout(1, 'frames', function() send_next_key(top) end)
+        end
+    end
+    dfhack.timeout(1, 'frames', send_next_key)
+end
+
+send_key(1)
+
+-- gui/launcher hides itself only while it runs this command: close it so that it does not come back and take the other keys
+if args[2] then
+    local launcher = reqscript('gui/launcher').view
+    if launcher and not launcher._native.parent then launcher:dismiss() end
+end
