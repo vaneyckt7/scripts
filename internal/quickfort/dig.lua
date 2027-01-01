@@ -538,25 +538,26 @@ local dig_db = {
     e={action=do_engrave, use_priority=true},
     F={action=do_fortification, use_priority=true, can_clobber_engravings=true},
     T={action=do_track, use_priority=true, can_clobber_engravings=true},
-    v={action=do_toggle_engravings},
+    -- keep_designation: leave the tile's designation and dig job as they are
+    v={action=do_toggle_engravings, keep_designation=true},
     -- the semantics are unclear if the code is M but mb or force_marker_mode is
     -- also specified. skipping all other marker mode settings when toggling
     -- marker mode seems to make the most sense.
     M={action=do_toggle_marker, skip_marker_mode=true},
     n={action=do_remove_construction, use_priority=true},
     x={action=do_remove_designation},
-    bc={action=do_claim},
-    bf={action=do_forbid},
-    bm={action=do_melt},
-    bM={action=do_remove_melt},
-    bd={action=do_dump},
-    bD={action=do_remove_dump},
-    bh={action=do_hide},
-    bH={action=do_unhide},
-    oh={action=do_traffic_high},
-    on={action=do_traffic_normal},
-    ol={action=do_traffic_low},
-    ['or']={action=do_traffic_restricted},
+    bc={action=do_claim, keep_designation=true},
+    bf={action=do_forbid, keep_designation=true},
+    bm={action=do_melt, keep_designation=true},
+    bM={action=do_remove_melt, keep_designation=true},
+    bd={action=do_dump, keep_designation=true},
+    bD={action=do_remove_dump, keep_designation=true},
+    bh={action=do_hide, keep_designation=true},
+    bH={action=do_unhide, keep_designation=true},
+    oh={action=do_traffic_high, keep_designation=true},
+    on={action=do_traffic_normal, keep_designation=true},
+    ol={action=do_traffic_low, keep_designation=true},
+    ['or']={action=do_traffic_restricted, keep_designation=true},
     -- single-tile track aliases
     trackN=make_track_entry('N', track_end_data, track_end_revmap),
     trackS=make_track_entry('S', track_end_data, track_end_revmap),
@@ -664,7 +665,7 @@ end
 
 local function dig_tile(ctx, digctx, db_entry)
     local action_fn = db_entry.action(digctx)
-    if not action_fn then return nil end
+    if not action_fn or db_entry.keep_designation then return action_fn end
     return function()
         action_fn()
         -- set the block's designated flag so the game does a check to see what
@@ -869,7 +870,7 @@ local function do_run_impl(zlevel, grid, ctx)
                         else
                             if not ctx.dry_run then
                                 local existing_dig_job = safe_index(job_map, extent_pos.z, extent_pos.y, extent_pos.x)
-                                if existing_dig_job then
+                                if existing_dig_job and not db_entry.keep_designation then
                                     print(('removing existing job at %d, %d, %d'):format(extent_pos.x, extent_pos.y, extent_pos.z))
                                     dfhack.job.removeJob(existing_dig_job)
                                 end
