@@ -564,7 +564,12 @@ function Design:init()
     }
 
     for _, shape in ipairs(shapes.all_shapes) do
-        for _, option in pairs(shape.options) do
+        -- the order of pairs() can change each time the game starts
+        local sorted_options = {}
+        for _, option in pairs(shape.options) do table.insert(sorted_options, option) end
+        utils.sort_vector(sorted_options, 'name')
+
+        for _, option in ipairs(sorted_options) do
             if option.type ~= 'bool' then goto continue end
             shape_options_panel:addviews{
                 widgets.ToggleHotkeyLabel{
@@ -585,7 +590,7 @@ function Design:init()
             }
             ::continue::
         end
-        for _, option in pairs(shape.options) do
+        for _, option in ipairs(sorted_options) do
             if option.type ~= 'plusminus' then goto continue end
             shape_options_panel:addviews{
                 widgets.Panel{
