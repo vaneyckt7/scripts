@@ -56,6 +56,7 @@ Template for new versions:
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 - `devel/send-key`: can now send several keys in a row, so a single hotkey can press a whole sequence of keys
+- `confirm`: added confirmation prompt for creating a world while your changes to the detailed world parameters are not saved
 
 ## Removed
 

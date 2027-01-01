@@ -525,6 +525,43 @@ ConfirmSpec{
     pausable=true,
 }
 
+-- DF does not set params_need_save when the world size is changed in a parameter set that otherwise has default values,
+-- so we compare the sizes with those at the last load or save. DF handles a click after this function has seen it, so the
+-- first click after a load or save still sees the saved sizes.
+local saved_world_sizes = {}
+local function has_unsaved_worldgen_params(scr)
+    local sizes = {}
+    for _, params in ipairs(scr.worldgen_presets) do
+        table.insert(sizes, params.dim_x .. 'x' .. params.dim_y)
+    end
+    sizes = table.concat(sizes, ' ')
+    if saved_world_sizes.load_time ~= scr.last_loaded_tc or saved_world_sizes.save_time ~= scr.last_saved_tc then
+        saved_world_sizes = {load_time=scr.last_loaded_tc, save_time=scr.last_saved_tc, sizes=sizes}
+    end
+    -- text that is still being typed is on the screen, but DF drops it unless the player presses Enter
+    local typing = scr.entering_value_str and scr.value_str ~= '' or
+        -- DF does not initialize editing_seed until the detailed screen is opened; member is empty until then
+        scr.editing_seed and #scr.member > 0 and scr.enter_seed ~= scr.worldgen_presets[scr.sel_param].seed
+    return scr.params_need_save ~= 0 or saved_world_sizes.sizes ~= sizes or typing
+end
+
+ConfirmSpec{
+    id='worldgen-unsaved-params',
+    title='Unsaved world parameters',
+    message='Are you sure you want to create a world? Your changes to the detailed world parameters are not saved.',
+    intercept_keys='_MOUSE_L',
+    -- no intercept_frame: the predicate has to see every click
+    context='new_region', -- the basic options and mods screens have the same button
+    predicate=function()
+        local scr = dfhack.gui.getDFViewscreen(true)
+        if scr.doing_params == 0 and scr.doing_simple_params == 0 or scr.raw_load then return false end
+        local unsaved = has_unsaved_worldgen_params(scr)
+        local ir = gui.get_interface_rect()
+        local create_button = gui.mkdims_wh(ir.x2 - 70, ir.y2 - 4, 16, 3)
+        return unsaved and gui.is_in_rect(create_button, dfhack.screen.getMousePos())
+    end,
+}
+
 --------------------------
 -- Config file management
 --
