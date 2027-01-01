@@ -47,6 +47,7 @@ Template for new versions:
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
+- `quickfort`: ``#build`` blueprints with a ``route`` or ``take_from`` property on a track stop now add the hauling route stop when a track stop is already on that tile
 
 ## Removed
 

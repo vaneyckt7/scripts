@@ -69,6 +69,11 @@ Usage
 ``<command>`` is one of:
 
 :run:     Applies the blueprint at your current in-game cursor position.
+          If a ``#build`` blueprint defines a hauling route stop on a tile that
+          already has a track stop, the existing track stop is kept as it is
+          and the stop is added to the route. This is skipped if the named route
+          (or any route, if the blueprint doesn't name one) already has a stop
+          there.
 :orders:  Uses the manager interface to queue up workorders to manufacture items
           needed by the specified blueprint(s).
 :undo:    Applies the inverse of the specified blueprint. Dig tiles are

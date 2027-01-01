@@ -424,6 +424,32 @@ local function add_stop(name, pos, adjustments)
     return route.stops[#route.stops-1]
 end
 
+-- returns whether the named route (or any route, if name is not given) already has a stop at pos
+local function has_stop(name, pos)
+    for _,route in ipairs(hauling.routes) do
+        if not name or string.lower(route.name) == name:lower() then
+            for _,stop in ipairs(route.stops) do
+                if same_xyz(stop.pos, pos) then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- returns the track stop at pos if the route can get a new stop there
+local function get_trackstop_for_route(pos, route)
+    if not route or has_stop(route.name, pos) then return end
+    local bld = dfhack.buildings.findAtTile(pos)
+    if bld and bld:getType() == df.building_type.Trap and bld:getSubtype() == df.trap_type.TrackStop and
+            not dfhack.buildings.markedForRemoval(bld) then
+        return bld
+    end
+end
+
+local function is_valid_tile_trackstop(pos, db_entry)
+    return is_valid_tile_generic(pos) or get_trackstop_for_route(pos, db_entry.route) ~= nil
+end
+
 local function do_trackstop_adjust(db_entry, bld)
     if not db_entry.route then return end
     local stop = add_stop(db_entry.route.name,
@@ -666,6 +692,7 @@ local function make_trackstop_entry(direction, friction)
         subtype=df.trap_type.TrackStop,
         fields=fields,
         transform=transform,
+        is_valid_tile_fn=is_valid_tile_trackstop,
         additional_orders={'wooden minecart'},
         props_fn=do_trackstop_props,
         adjust_fn=do_trackstop_adjust,
@@ -1322,6 +1349,8 @@ function do_run(zlevel, grid, ctx)
             {label='Buildings designated', value=0, always=true}
     stats.build_unsuitable = stats.build_unsuitable or
             {label='Unsuitable tiles for building', value=0}
+    stats.build_route_stops = stats.build_route_stops or
+            {label='Route stops added to existing track stops', value=0}
 
     if not warning_shown and buildingplan and not buildingplan.isEnabled() then
         dfhack.printerr('the buildingplan plugin is not enabled. buildings '
@@ -1344,10 +1373,18 @@ function do_run(zlevel, grid, ctx)
 
     local cache = {}
     for _, b in ipairs(buildings) do
-        if b.pos then
+        if not b.pos then goto continue end
+        local trackstop = get_trackstop_for_route(b.pos, b.db_entry.route)
+        if trackstop then
+            log('adding route stop to existing track stop at map coordinates (%d, %d, %d), defined from ' ..
+                'spreadsheet cells: %s', b.pos.x, b.pos.y, b.pos.z, table.concat(b.cells, ', '))
+            if not ctx.dry_run then b.db_entry:adjust_fn(trackstop) end
+            stats.build_route_stops.value = stats.build_route_stops.value + 1
+        else
             create_building(b, cache, ctx.dry_run)
             stats.build_designated.value = stats.build_designated.value + 1
         end
+        ::continue::
     end
     if not ctx.dry_run and buildingplan then
         buildingplan.scheduleCycle()
@@ -1361,15 +1398,6 @@ function do_orders(zlevel, grid, ctx)
             stats.invalid_keys.value + quickfort_building.init_buildings(
                 ctx, zlevel, grid, buildings, building_db, building_aliases)
     quickfort_orders.enqueue_building_orders(buildings, ctx)
-end
-
-local function is_queued_for_destruction(bld)
-    for k,v in ipairs(bld.jobs) do
-        if v.job_type == df.job_type.DestroyBuilding then
-            return true
-        end
-    end
-    return false
 end
 
 function do_undo(zlevel, grid, ctx)
@@ -1395,7 +1423,7 @@ function do_undo(zlevel, grid, ctx)
                         xyz2pos(s.pos.x+extent_x-1, s.pos.y+extent_y-1, s.pos.z)
                 local bld = dfhack.buildings.findAtTile(pos)
                 if bld and bld:getType() ~= df.building_type.Stockpile and
-                        not is_queued_for_destruction(bld) then
+                        not dfhack.buildings.markedForRemoval(bld) then
                     if ctx.dry_run then
                         if bld:getBuildStage() == 0 then
                             stats.build_undesignated.value =
