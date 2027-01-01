@@ -7,8 +7,10 @@ gui/pathable
 
 This tool highlights each visible map tile to indicate whether it is possible to
 path to that tile. It has two modes: Follow mouse, which shows which tiles are
-pathable from the tile that the mouse cursor is hovering over, and Depot, which
-shows which tiles a wagon can traverse on the way to your trade depot.
+pathable from the tile that the mouse cursor is hovering over (or, while the
+mouse is over the tool's window or off the map, the last tile it was on), and
+Depot, which shows which tiles a wagon can traverse on the way to your trade
+depot.
 
 If graphics are enabled, then tiles show a yellow box if they are pathable and
 a red X if not, and the target tiles (the tile under the mouse or the map edge
