@@ -32,6 +32,7 @@ Template for new versions:
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `item`: new ``haul`` action makes the game check items for hauling right away, e.g. old items after you make room in a stockpile
+- `add-recipe`: allow your fort to make an instrument from another civ and its pieces, e.g. ``add-recipe single INSTRUMENT:sutar``
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
@@ -46,6 +47,8 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `add-recipe`: ``add-recipe single`` no longer adds a recipe the civ already knows a second time, and adds digging tools and training weapons to the civ's own lists for them instead of to its normal weapons
+- `add-recipe`: show a clear error outside fortress mode, instead of a Lua traceback or adding recipes to an unrelated group
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
