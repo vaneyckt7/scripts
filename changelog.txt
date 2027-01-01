@@ -56,12 +56,14 @@ Template for new versions:
 - `add-recipe`: show a clear error outside fortress mode, instead of a Lua traceback or adding recipes to an unrelated group
 - `gui/sandbox`: animals spawned as ``independent/wild`` are now listed as wild animals instead of friendly ones, and cage traps can catch them
 - `gui/sandbox`: the "Conditions" tab now lists the conditions of the current world, so you can spawn vampires, necromancers, werebeasts, and other cursed or undead units
+- `gui/create-item`: a finished ``DFHACK_WISH`` reaction now creates the item instead of raising an error
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
 - `ban-cooking`: Better support for modded plants using materials defined without LOCAL_PLANT_MAT
 - `devel/send-key`: can now send several keys in a row, so a single hotkey can press a whole sequence of keys
 - `confirm`: added confirmation prompt for creating a world while your changes to the detailed world parameters are not saved
+- `gui/create-item`: right click or Esc now goes back to the previous prompt, and prompts show what you have selected so far
 
 ## Removed
 
