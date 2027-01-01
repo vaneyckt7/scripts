@@ -1,4 +1,5 @@
 local argparse = require('argparse')
+local catsplosion = reqscript('catsplosion')
 local dlg = require('gui.dialogs')
 local gui = require('gui')
 local widgets = require('gui.widgets')
@@ -655,12 +656,14 @@ function PregnancyPage:get_pregnancy_desc()
     if not mother or not mother.pregnancy_genes or mother.pregnancy_timer <= 0 then
         return 'Not currently pregnant'
     end
+    local ticks = mother.pregnancy_timer
+    if dfhack.world.isAdventureMode() then ticks = ticks // catsplosion.ADVENTURE_TICKS_PER_TICK end
     local term_str = 'today'
-    if mother.pregnancy_timer > TICKS_PER_MONTH then
-        local num_months = (mother.pregnancy_timer + TICKS_PER_MONTH//2) // TICKS_PER_MONTH
+    if ticks > TICKS_PER_MONTH then
+        local num_months = (ticks + TICKS_PER_MONTH//2) // TICKS_PER_MONTH
         term_str = ('in %d month%s'):format(num_months, num_months == 1 and '' or 's')
-    elseif mother.pregnancy_timer > TICKS_PER_DAY then
-        local num_days = (mother.pregnancy_timer + TICKS_PER_DAY//2) // TICKS_PER_DAY
+    elseif ticks > TICKS_PER_DAY then
+        local num_days = (ticks + TICKS_PER_DAY//2) // TICKS_PER_DAY
         term_str = ('in %d day%s'):format(num_days, num_days == 1 and '' or 's')
     end
     return ('Currently pregnant: coming to term %s'):format(term_str)
@@ -763,7 +766,7 @@ function PregnancyPage:commit()
         mother.pregnancy_genes = father.appearance.genes:new()
     end
 
-    mother.pregnancy_timer = get_term_ticks(term_months)
+    catsplosion.set_pregnancy_timer(mother, get_term_ticks(term_months))
     mother.pregnancy_caste = father.caste
     mother.pregnancy_spouse = father.hist_figure_id ~= mother.hist_figure_id and father.hist_figure_id or -1
 
