@@ -129,6 +129,16 @@ local function is_valid_tile_machine(pos)
     return is_valid_tile_has_space_or_is_ramp(pos) or basic_shape == df.tiletype_shape_basic.Stair
 end
 
+-- the game allows channels, endless pits, ramps, and stairs under any tile of a magma building except its center
+local function is_valid_tile_magma_building(pos, _, b)
+    if pos.x == b.pos.x + 1 and pos.y == b.pos.y + 1 then
+        return is_valid_tile_generic(pos)
+    end
+    if not is_valid_tile_base(pos) then return false end
+    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
+    return shape == df.tiletype_shape.ENDLESS_PIT or is_valid_tile_machine(pos)
+end
+
 -- ramps are ok everywhere except under the anchor point of directional bridges
 local function is_valid_tile_bridge(pos, db_entry, b)
     local dir = db_entry.direction
@@ -880,7 +890,8 @@ local building_db_raw = {
         type=df.building_type.Workshop,
         subtype=df.workshop_type.MetalsmithsForge},
     wv={label='Magma Forge',
-        type=df.building_type.Workshop, subtype=df.workshop_type.MagmaForge},
+        type=df.building_type.Workshop, subtype=df.workshop_type.MagmaForge,
+        is_valid_tile_fn=is_valid_tile_magma_building},
     wj={label='Jeweler\'s Workshop',
         type=df.building_type.Workshop, subtype=df.workshop_type.Jewelers},
     wm={label='Mason\'s Workshop',
@@ -920,15 +931,18 @@ local building_db_raw = {
     es={label='Smelter',
         type=df.building_type.Furnace, subtype=df.furnace_type.Smelter},
     el={label='Magma Smelter',
-        type=df.building_type.Furnace, subtype=df.furnace_type.MagmaSmelter},
+        type=df.building_type.Furnace, subtype=df.furnace_type.MagmaSmelter,
+        is_valid_tile_fn=is_valid_tile_magma_building},
     eg={label='Glass Furnace',
         type=df.building_type.Furnace, subtype=df.furnace_type.GlassFurnace},
     ea={label='Magma Glass Furnace', type=df.building_type.Furnace,
-        subtype=df.furnace_type.MagmaGlassFurnace},
+        subtype=df.furnace_type.MagmaGlassFurnace,
+        is_valid_tile_fn=is_valid_tile_magma_building},
     ek={label='Kiln',
         type=df.building_type.Furnace, subtype=df.furnace_type.Kiln},
     en={label='Magma Kiln',
-        type=df.building_type.Furnace, subtype=df.furnace_type.MagmaKiln},
+        type=df.building_type.Furnace, subtype=df.furnace_type.MagmaKiln,
+        is_valid_tile_fn=is_valid_tile_magma_building},
     -- siege engines
     ib={label='Ballista', type=df.building_type.SiegeEngine,
         subtype=df.siegeengine_type.Ballista},
