@@ -126,6 +126,7 @@ local function for_nuisance(fn)
             not unit.flags1.chained and
             not dfhack.units.isHidden(unit) and
             not dfhack.units.isFortControlled(unit) and
+            not dfhack.units.isVisiting(unit) and
             not dfhack.units.isInvader(unit) and
             not dfhack.units.isAgitated(unit) and
             not dfhack.units.isDanger(unit)
