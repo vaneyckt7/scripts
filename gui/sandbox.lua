@@ -360,6 +360,26 @@ local function scan_organic(cat, vec, start_idx, base, do_insert)
     return 0
 end
 
+local function get_condition_name(interaction, effect)
+    -- the version of a werebeast curse that a bite passes on ends in _BITE; the game doesn't list it
+    if interaction.name:find('^DEITY_CURSE_WEREBEAST_.*%d$') then return 'Werebeast' end
+    if interaction.name:find('^DISTURBANCE_CURSE_') then return 'Cursed' end
+    if df.interaction_effect_animatest:is_instance(effect) then return 'Animated corpse' end
+    if not df.interaction_effect_add_syndromest:is_instance(effect) and
+        not df.interaction_effect_resurrectst:is_instance(effect)
+    then
+        return ''
+    end
+    for _, syndrome in ipairs(effect.creature_interaction.syndrome) do
+        for _, ce in ipairs(syndrome.ce) do
+            if df.creature_interaction_effect_display_namest:is_instance(ce) then
+                return (ce.name:gsub('^%l', string.upper))
+            end
+        end
+    end
+    return ''
+end
+
 local function init_arena()
     local arena = df.global.world.arena
     local arena_unit = df.global.game.main_interface.arena_unit
@@ -397,15 +417,17 @@ local function init_arena()
     end
 
     -- interactions
-    -- note this doesn't actually come up with anything in vanilla. normal arena
-    -- mode reads from the files in data/vanilla/interaction examples/ where some
-    -- usable insteractions exist
+    -- the game lists these by arena name, e.g. "Vampire", "Necromancer", or "Werebeast"
     arena.interactions:resize(0)
     arena.interaction = -1
     arena_unit.interactions:resize(0)
     arena_unit.interaction = -1
-    for _, inter in ipairs(RAWS.interactions) do
+    for _, inter in ipairs(RAWS.interactions.all) do
         for _, effect in ipairs(inter.effects) do
+            if #effect.arena_name == 0 then
+                -- worlds made by older DF versions have no arena names
+                effect.arena_name = get_condition_name(inter, effect)
+            end
             if #effect.arena_name > 0 then
                 arena.interactions:insert('#', effect)
             end
