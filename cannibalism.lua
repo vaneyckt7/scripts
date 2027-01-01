@@ -1,16 +1,17 @@
-function unmark_inventory(inventory)
-    for _, entry in ipairs(inventory) do
-        entry.item.flags.dead_dwarf = false
+local function unmark(item)
+    item.flags.dead_dwarf = false
+    for _, contained_item in ipairs(dfhack.items.getContainedItems(item)) do
+        unmark(contained_item)
     end
 end
 
-local scrn = dfhack.gui.getCurViewscreen()
-if df.viewscreen_itemst:is_instance(scrn) then
-    scrn.item.flags.dead_dwarf = false --hint:df.viewscreen_itemst
-elseif df.viewscreen_dungeon_monsterstatusst:is_instance(scrn) then
-    unmark_inventory(scrn.inventory) --hint:df.viewscreen_dungeon_monsterstatusst
-elseif df.global.adventure.menu == df.ui_advmode_menu.Inventory then
-    unmark_inventory(dfhack.world.getAdventurer().inventory)
+-- in fort mode, clearing dead_dwarf would keep the dead from being buried
+local adventurer = dfhack.world.getAdventurer() or qerror('This script can only be used in adventure mode!')
+local item = dfhack.gui.getSelectedItem(true)
+if item then
+    unmark(item)
 else
-    qerror('Unsupported context')
+    for _, entry in ipairs(adventurer.inventory) do
+        unmark(entry.item)
+    end
 end
