@@ -488,6 +488,41 @@ local function scan_stuck_invasions()
     return stuck_invasion_cache.stuck
 end
 
+-- wildlife is left out: there are often 4 to 8 such events per season, which would push the others off the line
+-- tribute caravans are left out: they come 10 season ticks after the game schedules them
+local TIMED_EVENT_NAMES = {
+    [df.timed_event_type.Caravan]='caravan',
+    [df.timed_event_type.Migrants]='migrants',
+    [df.timed_event_type.Diplomat]='diplomat',
+    [df.timed_event_type.Megabeast]='megabeast',
+    [df.timed_event_type.NightCreature]='night creature',
+    [df.timed_event_type.EvaluateAttackAndSendImmediateArmy]='possible attack',
+}
+
+local DAYS_PER_SEASON = 84
+local SEASON_TICKS_PER_DAY = 120 -- a season tick is 10 game ticks
+
+function get_upcoming_events_message(timed_events, season, season_tick)
+    local upcoming = {}
+    for _, event in ipairs(timed_events) do
+        local name = TIMED_EVENT_NAMES[event.type]
+        -- a megabeast event with a cavern layer brings a forgotten beast out of that cavern
+        if event.type == df.timed_event_type.Megabeast and event.layer_id ~= -1 then name = 'forgotten beast' end
+        -- the game sets a due night creature to tick 0 while it waits for a full moon and a big enough fort
+        local waiting = event.type == df.timed_event_type.NightCreature and event.season_ticks == 0
+        if name and not waiting then
+            local days = (event.season - season) % 4 * DAYS_PER_SEASON +
+                event.season_ticks // SEASON_TICKS_PER_DAY - season_tick // SEASON_TICKS_PER_DAY
+            table.insert(upcoming, {name=name, days=days})
+        end
+    end
+    if #upcoming == 0 then return end
+    table.sort(upcoming, function(a, b) return a.days < b.days end)
+    -- days first: if the panel cuts the line off inside "39d migrants", it cannot show a wrong number of days for migrants
+    for i, event in ipairs(upcoming) do upcoming[i] = ('%dd %s'):format(event.days, event.name) end
+    return 'Upcoming: ' .. table.concat(upcoming, ', ')
+end
+
 -- the order of this list controls the order the notifications will appear in the overlay
 NOTIFICATIONS_BY_IDX = {
     {
@@ -783,6 +818,15 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=get_stranded_message,
         on_click=function() dfhack.run_script('warn-stranded') end,
+    },
+    {
+        name='upcoming_events',
+        desc='Counts down the days to scheduled events, such as migrants and caravans.',
+        default=false,
+        dwarf_fn=function()
+            return get_upcoming_events_message(df.global.timed_events, df.global.cur_season, df.global.cur_season_tick)
+        end,
+        on_click=nil,
     },
     {
         name='wildlife',
