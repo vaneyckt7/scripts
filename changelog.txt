@@ -32,6 +32,7 @@ Template for new versions:
 - `fix/reanimated-corpses`: allow citizens and pets that were reanimated to be buried in their coffins instead of being hauled to them over and over
 
 ## New Features
+- `ban-cooking`: new ``meat`` type (not included in ``all``), and a new overlay on the kitchen screen for banning or allowing the cooking of a whole type of food
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `item`: new ``haul`` action makes the game check items for hauling right away, e.g. old items after you make room in a stockpile
 - `add-recipe`: allow your fort to make an instrument from another civ and its pieces, e.g. ``add-recipe single INSTRUMENT:sutar``

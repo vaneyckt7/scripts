@@ -1,8 +1,12 @@
 -- convenient way to ban cooking categories of food
 -- based on ban-cooking.rb by Putnam: https://github.com/DFHack/scripts/pull/427/files
 -- Putnams work completed by TBSTeun
+--@ module = true
 
 local argparse = require('argparse')
+local gui = require('gui')
+local overlay = require('plugins.overlay')
+local widgets = require('gui.widgets')
 
 local kitchen = df.global.plotinfo.kitchen
 
@@ -324,6 +328,84 @@ funcs.fruit = function()
     end
 end
 
+funcs.meat = function()
+    for creature_idx, c in ipairs(df.global.world.raws.creatures.all) do
+        for i, m in ipairs(c.material) do
+            if m.flags.MEAT and m.flags.EDIBLE_COOKED then
+                ban_cooking(c.name[2] .. ' ' .. m.id, df.builtin_mats.CREATURE_1 + i, creature_idx, df.item_type.MEAT, -1)
+            end
+        end
+    end
+
+    -- the meat of a historical figure (such as an adopted pet) has a material of its own, so look for it in the stocks;
+    -- when unbanning, that meat may be gone already, so go through the bans instead
+    if options.unban then
+        for _, b in pairs(banned) do
+            if b.type == df.item_type.MEAT then
+                ban_cooking('meat', b.mat_type, b.mat_index, b.type, b.subtype)
+            end
+        end
+    else
+        for _, item in ipairs(df.global.world.items.other.MEAT) do
+            ban_cooking(dfhack.items.getDescription(item, 0), item.mat_type, item.mat_index, df.item_type.MEAT, -1)
+        end
+    end
+end
+
+------------------------------
+-- KitchenOverlay
+--
+
+KitchenOverlay = defclass(KitchenOverlay, overlay.OverlayWidget)
+KitchenOverlay.ATTRS{
+    desc='Adds buttons to the kitchen screen for banning or allowing the cooking of a whole type of food.',
+    default_pos={x=37, y=12},
+    default_enabled=true,
+    viewscreens='dwarfmode/Info/LABOR/KITCHEN',
+    frame={w=45, h=2},
+    frame_background=gui.CLEAR_PEN,
+}
+
+function KitchenOverlay:init()
+    local types = {}
+    for name in pairs(funcs) do
+        table.insert(types, name)
+    end
+    table.sort(types)
+
+    self:addviews{
+        widgets.CycleHotkeyLabel{
+            view_id='type',
+            frame={t=0, l=0},
+            label='Food type:',
+            key='CUSTOM_CTRL_T',
+            options=types,
+            initial_option='meat',
+        },
+        widgets.HotkeyLabel{
+            frame={t=1, l=0},
+            auto_width=true,
+            label='Ban cooking',
+            key='CUSTOM_CTRL_B',
+            on_activate=function() dfhack.run_script('ban-cooking', self.subviews.type:getOptionValue()) end,
+        },
+        widgets.HotkeyLabel{
+            frame={t=1, l=24},
+            label='Allow cooking',
+            key='CUSTOM_CTRL_A',
+            on_activate=function() dfhack.run_script('ban-cooking', '--unban', self.subviews.type:getOptionValue()) end,
+        },
+    }
+end
+
+OVERLAY_WIDGETS = {
+    kitchen=KitchenOverlay,
+}
+
+if dfhack_flags.module then
+    return
+end
+
 local classes = argparse.processArgsGetopt({...}, {
     {'h', 'help', handler=function() options.help = true end},
     {'u', 'unban', handler=function() options.unban = true end},
@@ -337,15 +419,16 @@ end
 
 init_banned()
 
-if classes[1] == 'all' then
-    for _, func in pairs(funcs) do
-        func()
-    end
-else
-    for _, v in ipairs(classes) do
-        if funcs[v] then
-            funcs[v]()
+for _, v in ipairs(classes) do
+    if v == 'all' then
+        for name, func in pairs(funcs) do
+            -- meat has no other use, so it is only banned when asked for by name
+            if name ~= 'meat' then
+                func()
+            end
         end
+    elseif funcs[v] then
+        funcs[v]()
     end
 end
 

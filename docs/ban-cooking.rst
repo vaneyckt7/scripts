@@ -20,8 +20,8 @@ come back to this screen and ban the new types.
 Instead of doing all that clicking, ``ban-cooking`` can ban entire classes of
 items (e.g. all types of booze) in one go. It can even ban types that you don't
 have in stock yet, so when you *do* get some in stock, they will already be
-banned. It will never ban items that are only good for eating or cooking, like
-meat or non-plantable nuts. It is usually a good idea to run
+banned. ``ban-cooking all`` will never ban items that are only good for eating or
+cooking, like meat or non-plantable nuts. It is usually a good idea to run
 ``ban-cooking all`` as one of your first actions in a new fort. You can add
 this command to your Autostart list in `gui/control-panel`.
 
@@ -42,6 +42,7 @@ Valid types are:
 - ``brew`` (brewable plants)
 - ``fruit``
 - ``honey``
+- ``meat`` (not included in ``all``)
 - ``milk``
 - ``mill`` (millable plants)
 - ``oil``
@@ -59,6 +60,13 @@ Examples
 
 ``ban-cooking oil tallow``
     Ban all types of oil and tallow from cooking.
+``ban-cooking meat``
+    Ban all types of meat from cooking, for example to keep meat out of the
+    prepared meals that you want to trade. Fish, eggs, fat, and tallow are not
+    included, but elves refuse meals made with them too.
+    The meat of a historical figure, such as an adopted pet or a forgotten beast,
+    can only be banned once it is in your stocks, so run this again after
+    butchering one.
 ``ban-cooking all``
     Ban all otherwise useful types of foods from being cooked. This command can
     be enabled for Autostart in `gui/control-panel`.
@@ -71,3 +79,10 @@ Options
 
 ``-v``, ``--verbose``
     Print each ban as it happens.
+
+Overlay
+-------
+
+This script also provides an overlay that is managed by the `overlay` framework.
+It adds a panel to the Kitchen screen where you can choose a food type (any of
+the types listed above) and ban or allow cooking for all of it with one click.
