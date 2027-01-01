@@ -144,3 +144,25 @@ function test.select_cloth_unaffected_by_other_blocked_labors()
         expect.true_(job_fn ~= nil)
     end)
 end
+
+local function expect_removed(removed, worker_job_id, flags)
+    local job = {id=5, flags=flags or {}}
+    local jobs = {[5]=job, [6]={id=6}}
+    local worker = worker_job_id and {job={current_job=jobs[worker_job_id]}}
+    local remove_job = mock.observe_func(function() if worker then worker.job.current_job = nil end end)
+    ic.created_jobs['-10'] = 5
+    mock.patch({{dfhack.job, 'getWorker', mock.func(worker)}, {dfhack.job, 'removeJob', remove_job}},
+        function() p.removeOrphanedJob({id=-10, jobs={{id=4, flags={}}, job}}) end)
+    ic.created_jobs['-10'] = nil
+    expect.eq(remove_job.call_count, removed and 1 or 0)
+    if removed then expect.eq(remove_job.call_args[1][1].id, 5) end
+    if worker then expect.eq(worker.job.current_job, jobs[worker_job_id]) end
+end
+
+function test.remove_orphaned_job()
+    expect_removed(true)
+    expect_removed(true, 6)
+    expect_removed(false, 5)
+    expect_removed(false, nil, {suspend=true})
+    expect_removed(false, nil, {['repeat']=true})
+end

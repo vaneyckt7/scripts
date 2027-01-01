@@ -279,6 +279,10 @@ allowed = allowed or {}
 ---@type table<integer,boolean>
 failing = failing or {}
 
+---ID of the last crafting job created at each workshop, by workshop ID (as a string, since number keys do not persist well)
+---@type table<string,integer>
+created_jobs = created_jobs or {}
+
 ---IDs of watched units in need of crafting items
 ---@type table<integer,boolean>[]
 watched = watched or {}
@@ -317,6 +321,7 @@ local function persist_state()
     dfhack.persistent.saveSiteData(GLOBAL_KEY, {
         enabled=enabled,
         allowed=to_persist_allowed(),
+        created_jobs=created_jobs,
         thresholds=thresholds,
         ignore_happy=ignore_happy
     })
@@ -328,6 +333,7 @@ local function load_state()
     local persisted_data = dfhack.persistent.getSiteData(GLOBAL_KEY, {})
     enabled = persisted_data.enabled or false
     allowed = from_persist_allowed(persisted_data.allowed) or {}
+    created_jobs = persisted_data.created_jobs or {}
     thresholds = persisted_data.thresholds or { 10000, 1000, 500 }
     ignore_happy = persisted_data.ignore_happy == nil and true or ignore_happy
 end
@@ -477,6 +483,7 @@ local function processUnit(workshop, idx, unit_id)
         print('idle-crafting: assigned crafting job to ' .. dfhack.df2console(dfhack.units.getReadableName(unit)))
         watched[idx][unit_id] = nil
         allowed[workshop.id] = df.global.world.frame_counter
+        created_jobs[tostring(workshop.id)] = workshop.jobs[#workshop.jobs-1].id
     end
     return true
 end
@@ -489,6 +496,25 @@ local function invalidProfile(workshop)
     return (#profile.permitted_workers > 0) or
         (profile.blocked_labors[BONE_CARVE] and profile.blocked_labors[STONE_CRAFT]
             and profile.blocked_labors[CLOTHESMAKER])
+end
+
+---remove the job we created if its crafter was called away, e.g. to military training.
+---DF keeps such a job without a worker, and it blocks the workshop if nobody else takes it.
+---@param workshop df.building_workshopst
+local function removeOrphanedJob(workshop)
+    for _, job in ipairs(workshop.jobs) do
+        -- a job that the player has suspended or set to repeat is now the player's
+        if job.id == created_jobs[tostring(workshop.id)] and not job.flags.suspend and not job.flags['repeat'] then
+            local worker = dfhack.job.getWorker(job)
+            local current_job = worker and worker.job.current_job
+            if current_job ~= job then
+                dfhack.job.removeJob(job)
+                -- removing a job clears its worker's current job, even if that is another one
+                if worker then worker.job.current_job = current_job end
+            end
+            return
+        end
+    end
 end
 
 -- try to catch units that currently don't have a job and send them to satisfy
@@ -511,6 +537,7 @@ local function unit_loop()
 
         -- only consider workshop if not currently in use
         if #workshop.jobs > 0 then
+            removeOrphanedJob(workshop)
             goto next_workshop
         end
 
@@ -709,6 +736,7 @@ if dfhack.internal.IN_TEST then
         cloth_category=cloth_category,
         cloth_categories_in_play=cloth_categories_in_play,
         categorize_craft=categorize_craft,
+        removeOrphanedJob=removeOrphanedJob,
     }
 end
 
