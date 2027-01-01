@@ -174,14 +174,17 @@ local function for_injured(fn, reverse)
 end
 
 function count_units(for_fn, which)
-    local count = 0
-    for_fn(function() count = count + 1 end)
+    local count, targets = 0, {}
+    for_fn(function(unit)
+        count = count + 1
+        targets[unit.id] = true
+    end)
     if count > 0 then
         return ('%d %s%s'):format(
             count,
             which,
             count == 1 and '' or 's'
-        )
+        ), targets
     end
 end
 
@@ -212,18 +215,19 @@ local function has_functional_hospital(site)
 end
 
 local function injured_units(for_fn, which)
-    local message = count_units(for_fn, which)
+    local message, targets = count_units(for_fn, which)
     if message then
         if not has_functional_hospital(dfhack.world.getCurrentSite()) then
             message = message .. '; no functional hospital!'
         end
-        return message
+        return message, targets
     end
 end
 
 local function summarize_units(for_fn)
-    local counts = {}
+    local counts, targets = {}, {}
     for_fn(function(unit)
+        targets[unit.id] = true
         local names = dfhack.units.getCasteRaw(unit).caste_name
         local record = ensure_key(counts, names[0], {count=0, plural=names[1]})
         record.count = record.count + 1
@@ -233,12 +237,14 @@ local function summarize_units(for_fn)
     for singular,record in pairs(counts) do
         table.insert(strs, ('%d %s'):format(record.count, record.count > 1 and record.plural or singular))
     end
-    return ('Wildlife: %s'):format(table.concat(strs, ', '))
+    return ('Wildlife: %s'):format(table.concat(strs, ', ')), targets
 end
 
-function zoom_to_next(for_fn, state, reverse)
+function zoom_to_next(for_fn, state, reverse, target)
     local first_found, ret
     for_fn(function(unit)
+        -- an alert zooms to its new target only
+        if target and unit.id ~= target then return end
         if not first_found then
             first_found = unit
         end
@@ -260,13 +266,14 @@ function zoom_to_next(for_fn, state, reverse)
 end
 
 local function get_stranded_message()
-    local count = #warn_stranded.getStrandedGroups()
+    local groups = warn_stranded.getStrandedGroups()
+    local count = #groups
     if count > 0 then
         return ('%d group%s of citizens %s stranded'):format(
             count,
             count == 1 and '' or 's',
             count == 1 and 'is' or 'are'
-        )
+        ), groups -- only the keys 1, 2, ... count. the units change too often: anyone who digs is left out
     end
 end
 
@@ -489,6 +496,10 @@ local function scan_stuck_invasions()
 end
 
 -- the order of this list controls the order the notifications will appear in the overlay
+-- fn, dwarf_fn, and adv_fn return the text to show (nil for none) and, if the text can be about several things at once,
+-- the set of those things: {[id]=true, ...}. an alert is raised when something is added to that set. on_click is called
+-- with its previous return value, whether to go backwards, and (only for an alert, and only if fn returns a set) the id of
+-- what was added.
 NOTIFICATIONS_BY_IDX = {
     {
         name='missing_nemesis',
@@ -567,11 +578,15 @@ NOTIFICATIONS_BY_IDX = {
             if repeat_util.isScheduled('control-panel/fix/stuck-squad') and (outbound_army or returning_army) then
                 return
             end
+            local targets = {}
+            for _, stuck in ipairs(stuck_armies) do
+                targets[stuck.squad.id] = true
+            end
             return ('%d squad%s need%s rescue'):format(
                 #stuck_armies,
                 #stuck_armies == 1 and '' or 's',
                 #stuck_armies == 1 and 's' or ''
-            )
+            ), targets
         end,
         on_click=function()
             local message = 'A squad is lost on the world map and needs rescue!\n\n' ..
@@ -596,7 +611,7 @@ NOTIFICATIONS_BY_IDX = {
             if #stuck == 0 then return end
             local text = #stuck == 1 and 'stuck invasion blocking arrivals'
                 or ('%d stuck invasions blocking arrivals'):format(#stuck)
-            return {{pen=COLOR_LIGHTRED, text=text}}
+            return {{pen=COLOR_LIGHTRED, text=text}}, utils.invert(stuck)
         end,
         on_click=function()
             local message =
@@ -638,7 +653,7 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=function()
             if #caravans == 0 then return end
-            local num_ready = 0
+            local num_ready, targets = 0, {}
             for _, car in ipairs(caravans) do
                 if car.trade_state ~= df.caravan_state.T_trade_state.AtDepot then
                     goto skip
@@ -656,6 +671,7 @@ NOTIFICATIONS_BY_IDX = {
                     ::continue::
                 end
                 num_ready = num_ready + 1
+                targets[utils.addressof(car)] = true
                 ::skip::
             end
             if num_ready > 0 then
@@ -663,7 +679,7 @@ NOTIFICATIONS_BY_IDX = {
                     num_ready,
                     num_ready == 1 and '' or 's',
                     num_ready == 1 and 'is' or 'are'
-                )
+                ), targets
             end
         end,
         on_click=function()
@@ -679,19 +695,20 @@ NOTIFICATIONS_BY_IDX = {
         desc='Notifies when a production mandate is within 1 month of expiring.',
         default=true,
         dwarf_fn=function()
-            local count = 0
+            local count, targets = 0, {}
             for _, mandate in ipairs(df.global.world.mandates.all) do
                 if mandate.mode == df.mandate_type.Make and
                     mandate.timeout_limit - mandate.timeout_counter < 2500
                 then
                     count = count + 1
+                    targets[utils.addressof(mandate)] = true
                 end
             end
             if count > 0 then
                 return ('%d production mandate%s near deadline'):format(
                     count,
                     count == 1 and '' or 's'
-                )
+                ), targets
             end
         end,
         on_click=function()
@@ -706,8 +723,11 @@ NOTIFICATIONS_BY_IDX = {
             local t_agr, g_agr = list_agreements.get_fort_agreements(true)
             local sum = #t_agr + #g_agr
             if sum > 0 then
+                local targets = {}
+                for _, agr in ipairs(t_agr) do targets[agr.id] = true end
+                for _, agr in ipairs(g_agr) do targets[agr.id] = true end
                 return ('%d petition%s outstanding'):format(
-                    sum, sum == 1 and '' or 's')
+                    sum, sum == 1 and '' or 's'), targets
             end
         end,
         on_click=function() dfhack.run_script('gui/petitions') end,
@@ -717,8 +737,9 @@ NOTIFICATIONS_BY_IDX = {
         desc='Describes the status of the current moody dwarf: gathering materials, working, or stuck',
         default=true,
         dwarf_fn=function()
-            local message
+            local message, targets
             for_moody(function(unit)
+                targets = {[unit.id]=true}
                 local job = unit.job.current_job
                 local bld = dfhack.job.getHolder(job)
                 if not bld then
@@ -738,7 +759,7 @@ NOTIFICATIONS_BY_IDX = {
                 end
                 return true
             end)
-            return message
+            return message, targets
         end,
         on_click=curry(zoom_to_next, for_moody),
     },
@@ -885,11 +906,30 @@ end
 
 config = get_config()
 
+-- the targets that each enabled notification had when it was last checked
+local last_targets = {}
+
+function forget_targets(name)
+    last_targets[name] = nil
+end
+
+-- returns a target that was not there at the last check. the first check after loading a map or enabling the
+-- notification returns nothing, so what is already going on does not raise an alert.
+function get_new_target(name, targets)
+    local prev = last_targets[name]
+    last_targets[name] = targets
+    if not prev then return end
+    for target in pairs(targets) do
+        if not prev[target] then return target end
+    end
+end
+
 dfhack.onStateChange['internal/notify/notifications'] = function(event)
     if event == SC_WORLD_LOADED or event == SC_WORLD_UNLOADED
         or event == SC_MAP_LOADED or event == SC_MAP_UNLOADED
     then
         Cache_nemesis_all:invalidate()
         invalidate_stuck_invasion_cache()
+        last_targets = {}
     end
 end
