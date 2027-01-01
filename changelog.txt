@@ -69,6 +69,7 @@ Template for new versions:
 - `repeat`: ``repeat --help`` now shows the help instead of ``nil``
 - `modtools/spawn-liquid`, `gui/liquids`: spawned liquid starts to flow right away instead of sometimes hanging in place
 - `quickfort`: ``quickfort orders`` now orders the parts, bin, mechanisms, and rope for a bolt thrower instead of failing with an error
+- `quickfort`: traffic, item, and toggle engraving codes in ``#dig`` blueprints no longer cancel the tile's dig job or reset its priority and marker mode
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
