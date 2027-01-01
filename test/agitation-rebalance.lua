@@ -1,8 +1,9 @@
 config.mode = 'fortress'
 config.target = 'agitation-rebalance'
 
-reqscript('agitation-rebalance')
+local agitation_rebalance = reqscript('agitation-rebalance')
 local exterminate = reqscript('exterminate')
+local repeatUtil = require('repeat-util')
 
 local GLOBAL_KEY = 'agitation-rebalance'
 local TICKS_PER_YEAR = 403200
@@ -62,6 +63,7 @@ local function get_vaporized(max_attackers, cap_invaders, setup_fn)
         invasions.next_id = next_id
         custom_difficulty.cavern_dweller_max_attackers = old_max
         dfhack.onStateChange[GLOBAL_KEY](SC_MAP_UNLOADED)
+        expect.false_(repeatUtil.isScheduled(GLOBAL_KEY))
         if saved_state then
             dfhack.persistent.saveSiteData(GLOBAL_KEY, saved_state)
         else
@@ -77,6 +79,7 @@ local function get_vaporized(max_attackers, cap_invaders, setup_fn)
         setup_fn(units)
         mock.patch(exterminate, 'killUnit', function(unit) table.insert(vaporized, unit.id) end, function()
             dfhack.onStateChange[GLOBAL_KEY](SC_MAP_LOADED)
+            expect.true_(repeatUtil.isScheduled(GLOBAL_KEY))
         end)
     end)
     return vaporized
@@ -109,4 +112,18 @@ function test.keeps_invaders_without_cap_invaders()
     expect.table_eq({}, get_vaporized(0, false, function(units)
         units[1].invasion_id = add_invasion(TICKS_PER_YEAR)
     end))
+end
+
+function test.accepts_feature_names_from_the_docs()
+    local features = agitation_rebalance.state.features
+    mock.patch({
+        {features, 'auto_preset', true},
+        {features, 'cap_invaders', true},
+        {dfhack.persistent, 'saveSiteData', mock.func()},
+    }, function()
+        dfhack.run_script('agitation-rebalance', 'disable', 'auto-preset')
+        dfhack.run_script('agitation-rebalance', 'disable', 'cap-invaders')
+        expect.false_(features.auto_preset)
+        expect.false_(features.cap_invaders)
+    end)
 end

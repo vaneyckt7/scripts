@@ -214,7 +214,7 @@ continue to irritate nature down there, this mod will ensure that the number of
 active cavern invaders, cumulative across all cavern levels, never exceeds the
 value set for ``Cavern dweller maximum attackers``. This prevents excessive FPS
 loss during gameplay and keeps the number of creatures milling around outside
-your gates (or hidden in the shadows) to a reasonable number. Once per season,
+your gates (or hidden in the shadows) to a reasonable number. Once per day,
 it also removes the cavern invaders that arrived more than a season ago.
 
 The monitor
