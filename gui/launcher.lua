@@ -1158,7 +1158,8 @@ function LauncherUI:run_command(reappear, command)
         -- if we displayed a different screen, don't come back up, even if reappear
         -- is true, so the user can interact with the new screen.
         local _,parent_addr = self._native.parent:sizeof()
-        if self.minimal or parent_addr ~= prev_parent_addr then
+        -- if the command closed us, dismiss again below: we have just set the pause state back to paused.
+        if self.minimal or self:isDismissed() or parent_addr ~= prev_parent_addr then
             reappear = false
             if self.minimal and #output > 0 then
                 dialogs.showMessage(TITLE, output)
