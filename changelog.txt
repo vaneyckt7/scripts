@@ -29,6 +29,7 @@ Template for new versions:
 ## New Tools
 
 ## New Features
+- `ban-cooking`: new ``meat`` type (not included in ``all``), and a new overlay on the kitchen screen for banning or allowing the cooking of a whole type of food
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 
 ## Fixes
