@@ -183,9 +183,23 @@ function heal(unit, resurrect, keep_corpse)
     end
 
     local histFig = df.historical_figure.find(unit.hist_figure_id)
-    if histFig and histFig.info and histFig.info.wounds then
+    local histWounds = histFig and histFig.info and histFig.info.wounds
+    if histWounds then
         --print("Clearing historical wounds...")
-        histFig.info.wounds = nil
+        -- keep the structure, because it also holds the due date of a pregnancy
+        histWounds.events:resize(0)
+        for i = 0, #histWounds.status-1 do
+            histWounds.status[i] = false
+        end
+        histWounds.flag.gelded = false
+        -- a birth on the map leaves the due date set, and with a past due date she cannot become pregnant off the map
+        -- off the map, the birth comes later on the due day than the due tick, and the timer stays above 0 until then
+        local due = histWounds.childbirth_year * 403200 + histWounds.childbirth_tick
+        local now = df.global.cur_year * 403200 + df.global.cur_year_tick
+        if due <= now and (unit.pregnancy_timer == 0 or due // 1200 < now // 1200) then
+            histWounds.childbirth_year = -1
+            histWounds.childbirth_tick = -1
+        end
     end
 
     local health = unit.health
