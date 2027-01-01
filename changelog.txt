@@ -77,6 +77,8 @@ Template for new versions:
 - `exterminate`: the ``disintegrate`` method no longer destroys items stuck in the unit, such as weapons or bolts; this also applies to `agitation-rebalance` and `fix/wildlife`
 - `agitation-rebalance`: the cleanup of cavern invaders now runs once per day; it was meant to run every season, but came up to most of a season late
 - `agitation-rebalance`: accept the feature names from the docs, ``auto-preset`` and ``cap-invaders``
+- `gui/launcher`: tools with capital letters in their names now show their help, appear in the autocomplete list, and are sorted by how often you run them
+- `gui/launcher`: the autocomplete list no longer offers plugins that are not commands themselves, such as ``cleaners``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

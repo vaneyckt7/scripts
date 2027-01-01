@@ -74,6 +74,10 @@ command quickly without parameters by double-clicking on the tool name in the
 list. Holding down shift while you double-click allows you to run the command
 and close `gui/launcher` at the same time.
 
+Upper and lower case letters match each other in the list and the help, but a
+command typed in the wrong casing might not run. Selecting an option fills in
+the correct casing.
+
 Context-sensitive help and command output
 -----------------------------------------
 
