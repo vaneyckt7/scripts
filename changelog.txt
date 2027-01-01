@@ -68,6 +68,7 @@ Template for new versions:
 - `devel/query`: fix error when ``--debugdata`` shows a structure, and show the help when no selection is given
 - `repeat`: ``repeat --help`` now shows the help instead of ``nil``
 - `modtools/spawn-liquid`, `gui/liquids`: spawned liquid starts to flow right away instead of sometimes hanging in place
+- `quickfort`: ``quickfort orders`` now orders the parts, bin, mechanisms, and rope for a bolt thrower instead of failing with an error
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

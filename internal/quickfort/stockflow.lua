@@ -382,6 +382,7 @@ function collect_reactions()
                     {job_types.MakeQuiver, "Make", "Quiver"},
                     {job_types.ConstructCatapultParts, "Construct", "Catapult Parts"},
                     {job_types.ConstructBallistaParts, "Construct", "Ballista Parts"},
+                    {job_types.ConstructBoltThrowerParts, "Construct", "Bolt Thrower Parts"},
                 }, mat_flags)
             end
         end
@@ -605,6 +606,7 @@ function collect_reactions()
     -- Siege engine parts
     reaction_entry(result, job_types.ConstructCatapultParts, materials.wood.management)
     reaction_entry(result, job_types.ConstructBallistaParts, materials.wood.management)
+    reaction_entry(result, job_types.ConstructBoltThrowerParts, materials.wood.management)
 
     for _, mat in ipairs{materials.wood, materials.bone} do
         resource_reactions(result, job_types.MakeAmmo, mat, entity.resources.ammo_type, itemdefs.ammo, {
