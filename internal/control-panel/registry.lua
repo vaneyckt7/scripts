@@ -8,6 +8,8 @@ local utils = require('utils')
 -- add a 'version' attribute if we want to reset existing configs for a command to the default
 COMMANDS_BY_IDX = {
     -- automation tools
+    {command='assign-dining-rooms', group='automation', mode='repeat',
+        params={'--time', '1', '--timeUnits', 'days', '--command', '[', 'assign-dining-rooms', '-q', ']'}},
     {command='autobutcher', group='automation', mode='enable'},
     {command='autobutcher target 10 10 14 2 BIRD_GOOSE', group='automation', mode='run',
         desc='Enable if you usually want to raise geese.'},
