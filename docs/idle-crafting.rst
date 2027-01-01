@@ -58,6 +58,11 @@ jobs and assign them to idle dwarves who have a need for crafting objects. This
 script respects the setting for permitted general work order labors from the "Workers"
 tab.
 
+If a dwarf is called away before the craft is finished (e.g. to military
+training) and nobody else has taken over the job, the job is removed so that
+the workshop is free for the next dwarf. Jobs that you suspend or set to repeat
+are kept.
+
 For workshops without input stockpile links, bone carving, stonecrafting, and
 clothesmaking (cloth, silk, and yarn crafts) are supported. Stonecrafting is
 tried first, then bone carving, then clothesmaking if usable cloth exists
