@@ -702,6 +702,23 @@ local function parse_commandline(args)
         return opts
     end
 
+    -- expand all, if requested. this replaces any other job types, which it already includes
+    for _,job_type_name in ipairs(positionals) do
+        if job_type_name:lower() == 'all' then
+            if action == boost_and_watch then
+                qerror('"all" cannot be combined with --add, since that would prioritize every future job')
+            end
+            positionals = {}
+            for job_type,name in ipairs(df.job_type) do
+                -- "-d all": only the watched types, so we don't print a message for every other job type
+                if action ~= remove_watch or get_watched_job_matchers()[job_type] then
+                    table.insert(positionals, name)
+                end
+            end
+            break
+        end
+    end
+
     -- expand defaults, if requested
     for i,job_type_name in ipairs(positionals) do
         if not job_type_name:lower():find('^defaults?') then

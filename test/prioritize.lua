@@ -576,6 +576,35 @@ function test.parse_commandline_mining()
                     p.parse_commandline{'mining', 'Suture'})
 end
 
+function test.parse_commandline_all()
+    local all = p.parse_commandline{'all'}
+    expect.eq(p.boost, all.action)
+    for job_type,name in ipairs(df.job_type) do
+        -- some numbers have no job type
+        if name then expect.table_eq({}, all.job_matchers[job_type], name) end
+    end
+    -- the labors in "defaults" must not limit which hauling jobs "all" matches
+    expect.table_eq(all, p.parse_commandline{'defaults', 'All', 'Suture'})
+    expect.table_eq({action=p.print_current_jobs, job_matchers=all.job_matchers},
+                    p.parse_commandline{'-j', 'all'})
+
+    expect.error_match('cannot be combined', function()
+        p.parse_commandline{'Suture', 'all', '-a'}
+    end)
+
+    expect.table_eq({action=p.remove_watch, job_matchers={}},
+                    p.parse_commandline{'-d', 'all'})
+    mock_watched_job_matchers[SUTURE] = {}
+    mock_watched_job_matchers[STORE_ITEM_IN_STOCKPILE] =
+            {hauler_matchers={[HAUL_FOOD]=0}}
+    local opts = p.parse_commandline{'-d', 'all'}
+    expect.table_eq({action=p.remove_watch,
+                     job_matchers={[SUTURE]={}, [STORE_ITEM_IN_STOCKPILE]={}}},
+                    opts)
+    opts.action(opts.job_matchers, opts)
+    expect.table_eq({}, mock_watched_job_matchers)
+end
+
 local function selected_patches(sel)
     local patches = {}
     for _,kind in ipairs{'job', 'item', 'building', 'unit', 'plant',
