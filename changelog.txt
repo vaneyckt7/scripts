@@ -74,6 +74,9 @@ Template for new versions:
 - `quickfort`: traffic, item, and toggle engraving codes in ``#dig`` blueprints no longer cancel the tile's dig job or reset its priority and marker mode
 - `item`: ``--material`` no longer stops with an error when it reaches an item that has no valid material
 - `gui/design`: the options of a shape are now always listed in the same order instead of an order that could change each time the game starts
+- `exterminate`: the ``disintegrate`` method no longer destroys items stuck in the unit, such as weapons or bolts; this also applies to `agitation-rebalance` and `fix/wildlife`
+- `agitation-rebalance`: the cleanup of cavern invaders now runs once per day; it was meant to run every season, but came up to most of a season late
+- `agitation-rebalance`: accept the feature names from the docs, ``auto-preset`` and ``cap-invaders``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
@@ -81,6 +84,7 @@ Template for new versions:
 - `prioritize`: ``prioritize mining`` prioritizes all current digging, channeling, ramp, and stair carving jobs
 - `prioritize`: ``prioritize all`` prioritizes every current job in the fort, and ``prioritize -d all`` stops automatically prioritizing all job types
 - `gui/design`: remember settings such as priority, auto-commit, line thickness, and spacing for the next time the tool is opened
+- `agitation-rebalance`: once per day, vaporize cavern invaders that arrived more than a season ago; invaders that you keep on a chain, or that are being led there, are no longer counted or vaporized
 
 ## Removed
 

@@ -5,6 +5,7 @@ local eventful = require('plugins.eventful')
 local exterminate = reqscript('exterminate')
 local gui = require('gui')
 local overlay = require('plugins.overlay')
+local repeatUtil = require('repeat-util')
 local utils = require('utils')
 local widgets = require('gui.widgets')
 
@@ -58,6 +59,11 @@ local vanilla_presets = {
         cavern_dweller_max_attackers=75,
     },
 }
+
+local TICKS_PER_DAY = 1200
+local TICKS_PER_MONTH = 28 * TICKS_PER_DAY
+local TICKS_PER_SEASON = 3 * TICKS_PER_MONTH
+local TICKS_PER_YEAR = 4 * TICKS_PER_SEASON
 
 local function get_default_state()
     return {
@@ -183,7 +189,16 @@ local function is_cavern_invader(unit)
     return invasion and
         invasion.origin_master_army_controller_id == -1 and
         not unit.flags1.caged and
+        not unit.flags1.chained and
+        -- a captive that is led out of its cage is neither caged nor chained
+        unit.relationship_ids.Dragger == -1 and
         not dfhack.units.isTame(unit)
+end
+
+local function vaporize_invader(unit)
+    exterminate.killUnit(unit, exterminate.killMethod.DISINTEGRATE)
+    num_cavern_invaders = num_cavern_invaders - 1
+    inc_stat('invaders_vaporized')
 end
 
 local function on_cavern_invader_over_max()
@@ -194,9 +209,7 @@ local function on_cavern_invader_over_max()
         if not is_cavern_invader(unit) or not is_unkilled(unit) then
             goto continue
         end
-        exterminate.killUnit(unit, exterminate.killMethod.DISINTEGRATE)
-        num_cavern_invaders = num_cavern_invaders - 1
-        inc_stat('invaders_vaporized')
+        vaporize_invader(unit)
         if num_cavern_invaders <= custom_difficulty.cavern_dweller_max_attackers then
             break
         end
@@ -263,9 +276,24 @@ local function check_new_unit(unit_id)
     end
 end
 
+local function arrived_over_a_season_ago(unit)
+    local invasion = df.invasion_info.find(unit.invasion_id)
+    -- created_season_count counts from the start of the year, like cur_year_tick
+    local age = (df.global.cur_year - invasion.created_year) * TICKS_PER_YEAR +
+        df.global.cur_year_tick - invasion.created_season_count
+    -- created_year is -1 if the game did not record when the invasion arrived
+    return invasion.created_year ~= -1 and age > TICKS_PER_SEASON
+end
+
 local function cull_invaders()
-    if not state.features.cap_invaders then return end
-    if get_num_cavern_invaders() > custom_difficulty.cavern_dweller_max_attackers then
+    if not state.features.cap_invaders or get_num_cavern_invaders() == 0 then return end
+    for _, unit in ipairs(get_cavern_invaders()) do
+        if arrived_over_a_season_ago(unit) then
+            vaporize_invader(unit)
+        end
+    end
+    persist_state()
+    if num_cavern_invaders > custom_difficulty.cavern_dweller_max_attackers then
         on_cavern_invader_over_max()
     end
 end
@@ -332,16 +360,9 @@ local function do_preset(preset_name)
     print('agitation-rebalance: preset applied: ' .. preset_name)
 end
 
-local TICKS_PER_DAY = 1200
-local TICKS_PER_MONTH = 28 * TICKS_PER_DAY
-local TICKS_PER_SEASON = 3 * TICKS_PER_MONTH
-
-local function seasons_cleaning()
-    if not state.enabled then return end
+local function clean_up_invaders()
     cull_invaders()
     throttle_invasions()
-    local ticks_until_next_season = TICKS_PER_SEASON - df.global.cur_season_tick + 1
-    dfhack.timeout(ticks_until_next_season, 'ticks', seasons_cleaning)
 end
 
 local function check_preset()
@@ -367,12 +388,14 @@ local function do_enable()
     eventful.enableEvent(eventful.eventType.UNIT_NEW_ACTIVE, UNIT_EVENT_FREQ)
     eventful.onUnitNewActive[GLOBAL_KEY] = check_new_unit
     if state.features.auto_preset then check_preset() end
-    seasons_cleaning()
+    -- don't wait for the next season: timestream moves the calendar faster than the ticks that timeouts count
+    repeatUtil.scheduleEvery(GLOBAL_KEY, 1, 'days', clean_up_invaders)
 end
 
 local function do_disable()
     state.enabled = false
     eventful.onUnitNewActive[GLOBAL_KEY] = nil
+    repeatUtil.cancel(GLOBAL_KEY)
 end
 
 dfhack.onStateChange[GLOBAL_KEY] = function(sc)
@@ -760,6 +783,8 @@ local function enable_feature(which, enabled)
         dfhack.run_command('overlay', enabled and 'enable' or 'disable', WIDGET_NAME)
         return
     end
+    -- the docs write feature names with dashes
+    which = which:gsub('-', '_')
     local feature = state.features[which]
     if feature == nil then
         qerror(('feature not found: "%s"'):format(which))
