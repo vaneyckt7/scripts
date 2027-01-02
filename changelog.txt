@@ -57,6 +57,8 @@ Template for new versions:
 - `gui/autodump`: "Undo" now also makes items visible and usable again when they were destroyed twice
 - `quickfort`: magma forges, smelters, glass furnaces, and kilns can now be placed over channels, ramps, and stairs, as in the game's own UI (the center tile must still be a floor)
 - `quickfort`: applying a ``#build`` blueprint again no longer stops with an error at ramps and stairs that already have a building; ramps and stairs that are hidden or flooded, and tiles in unallocated map blocks, are now skipped too
+- `pref-adjust`: ``one``, ``all``, ``goth``, and ``goth_all`` set preferences again, and an error no longer leaves citizens without any preferences
+- `prefchange`, `modtools/pref-edit`: fix errors when adding, clearing, or searching for preferences, and ``modtools/pref-edit -active false`` is no longer ignored
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
