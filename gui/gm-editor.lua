@@ -199,11 +199,10 @@ function GmEditorUi:verifyStack()
 
     for i, level in pairs(self.stack) do
         local obj=level.target
-        if obj._kind == "bitfield" or obj._kind == "struct" then goto continue end
+        if obj._kind == "bitfield" then goto continue end
 
-        local keys = level.keys
-        local selection = level.selected
-        local sel_key = keys[selection]
+        local next_level = self.stack[i+1]
+        local sel_key = next_level and next_level.key or level.keys[level.selected]
         if not sel_key then goto continue end
         local next_by_ref
         local status, _ = pcall(
@@ -211,19 +210,25 @@ function GmEditorUi:verifyStack()
             next_by_ref = obj[sel_key]
             end
         )
+        if next_level and next_level.is_value_of_key and next_level.target ~= next_by_ref then
+            -- it was removed, or it moved to another row because an element before it was removed
+            next_level.key = type(sel_key) == 'number' and utils.linear_index(obj, next_level.target)
+            status = next_level.key
+        end
         if not status then
             failure = true
-            last_good_level = i - 1
-            break
-        end
-        if self.stack[i+1] and not self.stack[i+1] == next_by_ref then
-            failure = true
+            last_good_level = i
             break
         end
         ::continue::
     end
     if failure then
+        local depth = #self.stack
         self.stack = {table.unpack(self.stack, 1, last_good_level)}
+        if #self.stack < depth then
+            self.subviews.filter_input:setText(self:currentTarget().filter) --restore filter
+            self.went_back = true
+        end
         return false
     end
     return true
@@ -248,7 +253,7 @@ function GmEditorUi:find(test)
 
         for k,v in pairs(trg.target) do
             if e()(k,v)==true then
-                self:pushTarget(v)
+                self:pushTarget(v,k)
                 return
             end
         end
@@ -336,7 +341,8 @@ function GmEditorUi:insertNew(typename)
     if self.read_only then return end
     local tp=typename
     if typename == nil then
-        dialog.showInputPrompt("Class type","You can:\n * Enter type name (without 'df.')\n * Leave empty for default type and 'nil' value\n * Enter '*' for default type and 'new' constructed pointer value",COLOR_WHITE,"",self:callback("insertNew"))
+        dialog.showInputPrompt("Class type","You can:\n * Enter type name (without 'df.')\n * Leave empty for default type and 'nil' value\n * Enter '*' for default type and 'new' constructed pointer value",COLOR_WHITE,"",
+            self:ifTargetStillOpen(self:callback("insertNew")))
         return
     end
 
@@ -382,6 +388,20 @@ end
 function GmEditorUi:currentTarget()
     return self.stack[#self.stack]
 end
+-- the target can be removed while its prompt is open; the answer must not go to it or to the list shown then
+function GmEditorUi:ifTargetStillOpen(on_input)
+    local trg=self:currentTarget()
+    return function(input)
+        if not self:verifyStack() then self:updateTarget(true,true) end -- closes a target that was removed
+        if self:currentTarget()==trg then on_input(input) end
+    end
+end
+function GmEditorUi:hasElement(index)
+    local trg=self:currentTarget()
+    local key=trg.keys[index]
+    -- reading a removed element throws, and a null pointer reads as nil
+    return key~=nil and pcall(function() return trg.target[key] end)
+end
 function GmEditorUi:getSelectedEnumType()
     local trg=self:currentTarget()
     local trg_key=trg.keys[self.subviews.list_main:getSelected()]
@@ -403,18 +423,15 @@ end
 function GmEditorUi:editSelectedEnum(index,choice)
     local enum=self:getSelectedEnumType()
     if enum then
-        local trg=self:currentTarget()
         local trg_key=self:getSelectedKey()
         local list={}
         for i=enum._first_item, enum._last_item do
             table.insert(list,{text=('%s (%i)'):format(tostring(enum[i]), i),value=i})
         end
+        local set_value=self:ifTargetStillOpen(self:callback("commitEdit",trg_key))
         guiScript.start(function()
             local ret,idx,choice=guiScript.showListPrompt("Choose "..getTypeName(enum).." item:",nil,3,list,nil,true)
-            if ret then
-                trg.target[trg_key]=choice.value
-                self:updateTarget(true)
-            end
+            if ret then set_value(choice.value) end
         end)
 
     else
@@ -424,18 +441,18 @@ end
 function GmEditorUi:openReinterpret(key)
     local trg=self:currentTarget()
     dialog.showInputPrompt(tostring(self:getSelectedKey()),"Enter new type:",COLOR_WHITE,
-                "",function(choice)
+                "",self:ifTargetStillOpen(function(choice)
                     local ntype=df[choice]
                     self:pushTarget(df.reinterpret_cast(ntype,trg.target[key]))
-                end)
+                end))
 end
 function GmEditorUi:openOffseted(index,choice)
     local trg=self:currentTarget()
     local trg_key=trg.keys[index]
     dialog.showInputPrompt(tostring(trg_key),"Enter offset:",COLOR_WHITE,"",
-        function(choice)
+        self:ifTargetStillOpen(function(choice)
             self:pushTarget(trg.target[trg_key]:_displace(tonumber(choice)))
-        end)
+        end))
 end
 function GmEditorUi:locate(t)
     if getmetatable(t) == 'coord' then return t end
@@ -479,7 +496,7 @@ function GmEditorUi:editSelectedRaw(index,choice)
 end
 function GmEditorUi:editSelected(index,_,opts)
     if not self:verifyStack() then
-        self:updateTarget()
+        self:updateTarget(true,true)
         return
     end
     opts = opts or {}
@@ -501,14 +518,14 @@ function GmEditorUi:editSelected(index,_,opts)
                 prompt = "Enter new " .. getTypeName(trg.target:_field(trg_key)._type) .. " value"
             end
             dialog.showInputPrompt(tostring(trg_key), prompt, COLOR_WHITE,
-                tostring(trg.target[trg_key]), self:callback("commitEdit",trg_key))
+                tostring(trg.target[trg_key]), self:ifTargetStillOpen(self:callback("commitEdit",trg_key)))
 
         elseif trg_type == 'boolean' then
             if self.read_only then return end
             trg.target[trg_key] = not trg.target[trg_key]
-            self:updateTarget(true)
+            self:updateTarget(true,true)
         elseif trg_type == 'userdata' or trg_type == 'table' then
-            self:pushTarget(trg.target[trg_key])
+            self:pushTarget(trg.target[trg_key],trg_key)
         elseif trg_type == 'nil' or trg_type == 'function' then
             -- ignore
         else
@@ -526,7 +543,7 @@ function GmEditorUi:commitEdit(key,value)
     elseif type(trg.target[key])=='string' then
         trg.target[key]=value
     end
-    self:updateTarget(true)
+    self:updateTarget(true,true)
 end
 
 function GmEditorUi:set(key,input)
@@ -534,7 +551,8 @@ function GmEditorUi:set(key,input)
     local trg=self:currentTarget()
 
     if input== nil then
-        dialog.showInputPrompt("Set to what?","Lua code to set to (v cur target):",COLOR_WHITE,"",self:callback("set",key))
+        dialog.showInputPrompt("Set to what?","Lua code to set to (v cur target):",COLOR_WHITE,"",
+            self:ifTargetStillOpen(self:callback("set",key)))
         return
     end
     local e,what=load("return function(v) return "..input.." end")
@@ -543,14 +561,18 @@ function GmEditorUi:set(key,input)
         return
     end
     trg.target[key]=e()(trg)
-    self:updateTarget(true)
+    self:updateTarget(true,true)
 end
 function GmEditorUi:onInput(keys)
+    -- the second click of a double click on a removed object must not open a row of the list shown then
+    if keys._MOUSE_L and self.subviews.list_main:getIdxUnderMouse()
+            and dfhack.getTickCount() - (self.went_back_ms or 0) <= widgets.getDoubleClickMs() then return true end
+    local trg = self:currentTarget()
     if GmEditorUi.super.onInput(self, keys) then
         local index = self.subviews.list_main:getIdxUnderMouse()
-        if keys._MOUSE_L and index then
-            local trg = self:currentTarget()
-            local trg_type = type(trg.target[trg.keys[index]])
+        if keys._MOUSE_L and index and trg == self:currentTarget() then
+            if not self:verifyStack() then self:updateTarget(true,true) return true end
+            local trg_type = self:hasElement(index) and type(trg.target[trg.keys[index]])
             if trg_type == 'userdata' or trg_type == 'table' then
                 self:editSelected(index)
             end
@@ -574,8 +596,17 @@ function GmEditorUi:onInput(keys)
         return false
     end
 
+    if not self:verifyStack() then -- an opened element was removed from its list: show that list instead
+        self:updateTarget(true,true)
+        return false -- the game must still get the pause key and clicks outside the window
+    end
+
     if keys.SELECT then
         self:editSelected(self.subviews.list_main:getSelected())
+    elseif (keys[keybindings.offset.key] or keys[keybindings.displace.key] or keys[keybindings.lua_set.key]
+            or keys[keybindings.delete.key] or keys[keybindings.reinterpret.key])
+            and not self:hasElement(self.subviews.list_main:getSelected()) then
+        return true -- these keys need a selected element
     elseif keys[keybindings.toggle_ro.key] then
         self.read_only = not self.read_only
         self:updateTitles()
@@ -666,7 +697,7 @@ function GmEditorUi:updateTitles()
     save_config({read_only = self.read_only})
 end
 function GmEditorUi:updateTarget(preserve_pos,reindex)
-    self:verifyStack()
+    reindex = not self:verifyStack() or reindex
     local trg=self:currentTarget()
     if not trg then return end
     local filter=self.subviews.filter_input.text:lower()
@@ -695,11 +726,12 @@ function GmEditorUi:updateTarget(preserve_pos,reindex)
         table.insert(t,{text={{text=string.format("%-"..trg.kw.."s",tostring(v))},{gap=2,text=self:getStringValue(trg,v)}}})
     end
     local last_selected, last_top
-    if preserve_pos then
+    if preserve_pos and trg==self.shown_target then -- the list can still show a target that was closed
         last_selected=self.subviews.list_main:getSelected()
         last_top=self.subviews.list_main.page_top
     end
     self.subviews.list_main:setChoices(t)
+    self.shown_target=trg
     if last_selected then
         self.subviews.list_main:setSelected(last_selected)
         self.subviews.list_main:on_scrollbar(last_top)
@@ -707,9 +739,13 @@ function GmEditorUi:updateTarget(preserve_pos,reindex)
         self.subviews.list_main:setSelected(trg.selected)
     end
     self:updateTitles()
+    if self.went_back then -- take the time now: building the rows of a long list can take longer than a double click
+        self.went_back, self.went_back_ms = false, dfhack.getTickCount()
+    end
     self.next_refresh_ms = dfhack.getTickCount() + REFRESH_MS
 end
-function GmEditorUi:pushTarget(target_to_push)
+-- key: where the current target holds target_to_push, if that is not the selected row
+function GmEditorUi:pushTarget(target_to_push,key)
     local new_tbl={}
     new_tbl.target=target_to_push
     new_tbl.keys={}
@@ -719,6 +755,9 @@ function GmEditorUi:pushTarget(target_to_push)
     if self:currentTarget()~=nil then
         self:currentTarget().selected=self.subviews.list_main:getSelected()
         self.stack[#self.stack].filter=self.subviews.filter_input.text
+        new_tbl.key=key or self:getSelectedKey()
+        -- false for a target that was opened by ID, by offset, or as another type
+        new_tbl.is_value_of_key=safe_index(self:currentTarget().target,new_tbl.key)==target_to_push
     end
     for k,v in pairs(target_to_push) do
         if #tostring(k)>new_tbl.kw then new_tbl.kw=#tostring(k) end
@@ -736,7 +775,7 @@ function GmEditorUi:popTarget()
         return
     end
     self.subviews.filter_input:setText(self.stack[#self.stack].filter) --restore filter
-    self:updateTarget()
+    self:updateTarget(false,true)
 end
 eval_env = utils.df_shortcut_env()
 function eval(s)

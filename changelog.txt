@@ -43,6 +43,7 @@ Template for new versions:
 - `position`: the last day of each month no longer shows as day 0 of the next month, the last day of the year no longer errors, and the clock shows the time of day instead of a count that wraps each season
 - `forbid`: running it without a command now lists forbidden items, and ``forbid list`` is documented
 - `forbid`: ``forbid all -h`` and ``forbid unreachable -h`` now only show the help instead of also forbidding items, and unknown commands report an error
+- `gui/gm-editor`: the keys that show the offset of, open by offset, set, delete, or reinterpret the selected entry no longer error when the list shows no entries or the selected entry was removed, and neither does clicking an entry that was removed. When the object being edited is no longer in the list or field it was opened from, the keys and clicks go back to that list or field, and a value typed or picked in a prompt is no longer written to that object or to another one
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
