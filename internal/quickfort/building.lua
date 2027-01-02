@@ -194,6 +194,11 @@ local function chunk_extents(data_tables, invert)
                 ::inner_continue::
             end
         end
+        if not chunk then
+            -- other areas cover every tile of this one. init_buildings skips it later, but its id still counts here
+            table.insert(chunks, data)
+            goto continue
+        end
         -- use the original data.id for the last chunk so our ids are contiguous
         local old_chunk_id = chunk.id
         chunk.id = data.id
@@ -238,11 +243,16 @@ local function expand_buildings(data_tables, invert)
                 data.y_max = data.y_min + min_height - 1
             end
         end
+        -- a building that can't get all its tiles is skipped later, so it must not claim free tiles that others need
         for x=data.x_min,data.x_max do
-            if not seen_grid[x] then seen_grid[x] = {} end
             for y=data.y_min,data.y_max do
-                -- only expand into unclaimed tiles
-                if not seen_grid[x][y] then seen_grid[x][y] = data.id end
+                local id = safe_index(seen_grid, x, y)
+                if id and id ~= data.id then goto continue end
+            end
+        end
+        for x=data.x_min,data.x_max do
+            for y=data.y_min,data.y_max do
+                ensure_key(seen_grid, x)[y] = data.id
             end
         end
         ::continue::
@@ -341,7 +351,7 @@ function init_buildings(ctx, zlevel, grid, buildings, db, aliases, non_occluding
     dump_data_tables('after expansion', data_tables, common_seen_grid, non_occluding)
     for _, data in ipairs(data_tables) do
         local extent_grid, is_solid = build_extent_grid(data)
-        if not data.db_entry.has_extents and not is_solid then
+        if not extent_grid or (not data.db_entry.has_extents and not is_solid) then
             dfhack.printerr(
                 ('space needed for "%s" is taken by adjacent structures ' ..
                  '(defined in spreadsheet cells: %s)'):format(
