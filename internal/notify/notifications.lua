@@ -2,6 +2,8 @@
 
 local dlg = require('gui.dialogs')
 local gui = require('gui')
+local immortal_cravings = reqscript('immortal-cravings')
+local item_script = reqscript('item')
 local json = require('json')
 local utils = require('utils')
 local list_agreements = reqscript('list-agreements')
@@ -171,6 +173,151 @@ local function for_injured(fn, reverse)
     for_iter(dfhack.units.getCitizens(true), function(unit)
         return unit.health and unit.health.flags.needs_healthcare
     end, fn, reverse)
+end
+
+-- nobody goes to sleep in a bed in such a zone, even if it is in another zone too
+local function is_zone_without_sleep(zone)
+    if not zone.spec_sub_flag.active or zone.type == df.civzone_type.Dungeon then return true end
+    if zone.location_id == -1 then return false end
+    local location = utils.binsearch(dfhack.world.getCurrentSite().buildings, zone.location_id, 'id')
+    return df.abstract_building_hospitalst:is_instance(location)
+end
+
+-- such a soldier sleeps on the floor when no barracks has a bed for them, even if they own a bedroom
+local function must_sleep_in_barracks(unit)
+    local squad = df.squad.find(unit.military.squad_id)
+    if not squad then return false end
+    local month = df.global.cur_year_tick // (28 * 1200)
+    -- like the game, ignore a schedule that does not exist. any other mode than AnywhereAtWill, even None, means the barracks
+    local sleep_mode = safe_index(squad.schedule.routine, squad.cur_routine_idx, 'month', month, 'sleep_mode')
+    return sleep_mode and sleep_mode ~= df.squad_sleep_option_type.AnywhereAtWill
+end
+
+-- returns the beds by the way they are used. which citizens use which beds was tested in DF 53.18
+local function get_usable_beds()
+    -- num_free is indexed by walkability group, num_owned by unit id
+    local positions_with_bed, num_owned, num_free, counted_bedrooms = {}, {}, {}, {}
+    local walk_groups = item_script.citizenWalkabilityGroups()
+    for _, bed in ipairs(buildings.other.BED) do
+        local walk_group = dfhack.maps.getWalkableGroup(xyz2pos(bed.x1, bed.y1, bed.z))
+        if bed:getBuildStage() < bed:getMaxBuildStage() or dfhack.buildings.markedForRemoval(bed) or
+            #bed.contained_items == 0 or bed.contained_items[0].item.flags.forbid or not walk_groups[walk_group]
+        then
+            goto continue
+        end
+        local room, in_barracks, in_tomb
+        for _, zone in ipairs(bed.relations) do
+            if is_zone_without_sleep(zone) then goto continue end
+            -- an office or dining hall with an owner is used like their bedroom. the last zone with an owner decides
+            if zone.assigned_unit_id ~= -1 or zone.type == df.civzone_type.Bedroom and not room then room = zone end
+            in_barracks = in_barracks or zone.type == df.civzone_type.Barracks
+            in_tomb = in_tomb or zone.type == df.civzone_type.Tomb
+        end
+        if bed.specific_squad ~= -1 then
+            -- the game gives a barracks bed to one position in a squad. nobody else uses it, not even the owner of the room
+            ensure_key(positions_with_bed, bed.specific_squad)[bed.specific_position] = true
+        elseif room and in_tomb then
+            -- nobody sleeps in an assigned tomb, and the owner of a room does not sleep in any tomb
+            goto continue
+        elseif room and room.assigned_unit_id ~= -1 then
+            num_owned[room.assigned_unit_id] = (num_owned[room.assigned_unit_id] or 0) + 1
+        elseif room and not counted_bedrooms[room.id] or not room and not in_barracks then
+            num_free[walk_group] = (num_free[walk_group] or 0) + 1
+            -- only one family can claim a bedroom, no matter how many beds it has
+            if room then counted_bedrooms[room.id] = true end
+        end
+        ::continue::
+    end
+    return positions_with_bed, num_owned, num_free
+end
+
+-- returns the first of the families that has a bed left for one more child. to free a bed, other children move to the family of
+-- their other parent. a child can also share a bed that the parent needs but does not have yet, if share_missing_bed is set
+local function make_space_for_child(child_families, share_missing_bed, checked)
+    for _, family in ipairs(child_families) do
+        if checked[family] then goto continue end
+        checked[family] = true
+        if #family.children < math.max(family.num_beds, share_missing_bed and family.num_adult_beds or 0) then return family end
+        for i, child in ipairs(family.children) do
+            local other_family = make_space_for_child(child.families, share_missing_bed, checked)
+            if other_family then
+                table.insert(other_family.children, table.remove(family.children, i))
+                return family
+            end
+        end
+        ::continue::
+    end
+end
+
+-- returns the citizens who have no bed of their own or of their family, and how many more beds are needed
+local function get_citizens_without_bed()
+    local positions_with_bed, num_owned, num_free = get_usable_beds()
+    local citizens, citizens_by_id = dfhack.units.getCitizens(true), {}
+    for _, unit in ipairs(citizens) do citizens_by_id[unit.id] = unit end
+    local without_bed, families, children, walk_groups, num_needed, num_needed_in_barracks = {}, {}, {}, {}, 0, 0
+    -- a couple shares one bed, so num_adult_beds is 0 or 1
+    local function get_family(adult)
+        local spouse_id = adult.relationship_ids.Spouse
+        return ensure_key(families, math.max(adult.id, spouse_id),
+            {children={}, num_beds=(num_owned[adult.id] or 0) + (num_owned[spouse_id] or 0), num_adult_beds=0})
+    end
+    local function add_without_bed(unit)
+        table.insert(without_bed, unit)
+        walk_groups[dfhack.maps.getWalkableGroup(unit.pos)] = true
+    end
+    for _, unit in ipairs(citizens) do
+        -- vampires and necromancers never sleep. in group 0 (like in deep water) nobody can walk to a bed
+        if dfhack.maps.getWalkableGroup(unit.pos) == 0 or dfhack.units.isBaby(unit) or
+            immortal_cravings.is_active_caste_flag(unit, 'NO_SLEEP') or
+            safe_index(positions_with_bed, unit.military.squad_id, unit.military.squad_position)
+        then
+            goto continue
+        end
+        if must_sleep_in_barracks(unit) then
+            num_needed_in_barracks = num_needed_in_barracks + 1
+            table.insert(without_bed, unit)
+            goto continue
+        end
+        -- a child sleeps with a parent or the parent's spouse, but never with another child. parents who are not married to
+        -- each other are two families. nobody shares the bedroom of a child
+        local parent_families = {}
+        if dfhack.units.isChild(unit) and not num_owned[unit.id] then
+            for _, relation in ipairs{'Mother', 'Father'} do
+                local parent = citizens_by_id[unit.relationship_ids[relation]]
+                if parent then table.insert(parent_families, get_family(parent)) end
+            end
+        end
+        if #parent_families > 0 then
+            table.insert(children, {unit=unit, families=parent_families})
+        else
+            local family = get_family(unit)
+            family.num_adult_beds = 1
+            if family.num_beds == 0 then add_without_bed(unit) end
+        end
+        ::continue::
+    end
+    for _, child in ipairs(children) do
+        local family = make_space_for_child(child.families, false, {}) or make_space_for_child(child.families, true, {}) or
+            child.families[1]
+        table.insert(family.children, child)
+    end
+    for _, family in pairs(families) do
+        num_needed = num_needed + math.max(0, math.max(family.num_adult_beds, #family.children) - family.num_beds)
+        for i = family.num_beds + 1, #family.children do add_without_bed(family.children[i].unit) end
+    end
+    for walk_group in pairs(walk_groups) do num_needed = num_needed - (num_free[walk_group] or 0) end
+    return without_bed, math.max(0, num_needed) + num_needed_in_barracks
+end
+
+local function for_without_bed(fn, reverse)
+    for_iter(get_citizens_without_bed(), function() return true end, fn, reverse)
+end
+
+local function get_beds_message()
+    local _, num_needed = get_citizens_without_bed()
+    if num_needed > 0 then
+        return ('%d more bed%s needed'):format(num_needed, num_needed == 1 and '' or 's')
+    end
 end
 
 function count_units(for_fn, which)
@@ -804,6 +951,13 @@ NOTIFICATIONS_BY_IDX = {
         default=true,
         dwarf_fn=curry(injured_units, for_injured, 'injured citizen'),
         on_click=curry(zoom_to_next, for_injured),
+    },
+    {
+        name='need_beds',
+        desc='Notifies when there are not enough beds for your citizens.',
+        default=false,
+        dwarf_fn=get_beds_message,
+        on_click=curry(zoom_to_next, for_without_bed),
     },
     {
         name='labor_starvation',

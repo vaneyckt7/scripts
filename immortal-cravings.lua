@@ -154,7 +154,7 @@ end
 
 ---@param unit df.unit
 ---@param flag_name string
-local function is_active_caste_flag(unit, flag_name)
+function is_active_caste_flag(unit, flag_name)
     return not unit.uwss_remove_caste_flag[flag_name] and
         (unit.uwss_add_caste_flag[flag_name] or dfhack.units.casteFlagSet(unit.race, unit.caste, df.caste_raw_flags[flag_name]))
 end

@@ -31,6 +31,7 @@ Template for new versions:
 ## New Features
 - `locate-ore`: find any vein mineral by name (e.g. ``locate-ore coal_bituminous``), and list them all with ``--minerals``
 - `gui/design`: new "Dig or construct as needed" option for stairs, ramps, and buildings: digs where there is rock or soil to dig and constructs everywhere else
+- `gui/notify`: new notification (disabled by default) when your fort needs more beds; click it to zoom to each citizen without one
 
 ## Fixes
 - `fix/stuck-merchants`: dead merchants and merchants already dismissed are no longer dismissed again, and ``-n`` and ``-h`` work in any argument position
