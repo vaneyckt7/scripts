@@ -658,6 +658,10 @@ local function set_priority(digctx, priority)
         block_events:insert('#',
                             {new=df.block_square_event_designation_priorityst})
         pbse = block_events[#block_events-1]
+        -- a new record is all zeros, and DF does jobs on those tiles before priority 1
+        for _, column in ipairs(pbse.priority) do
+            for y = 0, 15 do column[y] = 4000 end
+        end
     end
     pbse.priority[digctx.pos.x % 16][digctx.pos.y % 16] = priority * 1000
 end
