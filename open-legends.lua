@@ -28,9 +28,8 @@ function LegendsManager:init()
     -- made just before entering legends mode. We don't know exactly what is
     -- missing, but it shows that jumping back and forth between modes is not
     -- safe.
-    self.region_details_backup = {} --as:df.world_region_details[]
     local vec = df.global.world.world_data.midmap_data.region_details
-    utils.assign(self.region_details_backup, vec)
+    self.region_details_backup = utils.clone(vec) --as:df.world_region_details[]
     vec:resize(0)
 
     self.gametype_backup = df.global.gametype

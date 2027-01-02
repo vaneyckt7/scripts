@@ -61,6 +61,7 @@ Template for new versions:
 - `prefchange`, `modtools/pref-edit`: fix errors when adding, clearing, or searching for preferences, and ``modtools/pref-edit -active false`` is no longer ignored
 - `gui/sandbox`: no longer crashes the game when it is closed in adventure mode while another DFHack window is open
 - `open-legends`: with ``--no-autoquit``, closing it while another DFHack window is open no longer leaves the legends screen open, closes the other window, or leaves the map black
+- `open-legends`: the detailed map data of one nearby world region is no longer lost each time you return to the game with ``--no-autoquit``
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
