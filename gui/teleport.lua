@@ -3,6 +3,8 @@ local guidm = require('gui.dwarfmode')
 local utils = require('utils')
 local widgets = require('gui.widgets')
 
+local get_mouse_map_pos = reqscript('internal/mouse-map-pos').get_mouse_map_pos
+
 saved_citizens = saved_citizens or (saved_citizens == nil and true)
 saved_friendly = saved_friendly or (saved_friendly == nil and true)
 saved_hostile = saved_hostile or (saved_hostile == nil and true)
@@ -65,7 +67,7 @@ function Teleport:init()
             auto_width=true,
             on_activate=self:callback('do_teleport'),
             enabled=function()
-                return dfhack.gui.getMousePos() and #self.selected_units.list > 0
+                return get_mouse_map_pos(self) and #self.selected_units.list > 0
             end,
         },
         widgets.ResizingPanel{
@@ -341,7 +343,7 @@ function Teleport:onRenderFrame(dc, rect)
     end
 
     -- draw selection box and cursor (blinking when in ascii mode)
-    local cursor = dfhack.gui.getMousePos()
+    local cursor = get_mouse_map_pos(self)
     local selection_bounds = self:get_bounds(cursor)
     if selection_bounds and (dfhack.screen.inGraphicsMode() or gui.blink_visible(500)) then
         guidm.renderMapOverlay(
@@ -351,7 +353,7 @@ function Teleport:onRenderFrame(dc, rect)
 end
 
 function Teleport:do_teleport(pos)
-    pos = pos or dfhack.gui.getMousePos()
+    pos = pos or get_mouse_map_pos(self)
     if not pos then return end
     print(('teleporting %d unit(s)'):format(#self.selected_units.list))
     for _,unit in ipairs(self.selected_units.list) do
@@ -379,7 +381,10 @@ function TeleportScreen:init()
     self:addviews{
         window,
         widgets.DimensionsTooltip{
-            get_anchor_pos_fn=function() return window.mark end,
+            -- hidden over the window and off the map, where its size would not match the selection box
+            get_anchor_pos_fn=function()
+                return not window:getMouseFramePos() and dfhack.gui.getMousePos() and window.mark
+            end,
         },
     }
 end

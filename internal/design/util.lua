@@ -103,8 +103,3 @@ function Point:__eq(other)
     self:check_valid(other)
     return self.x == other.x and self.y == other.y
 end
-
-function getMousePoint()
-    local pos = dfhack.gui.getMousePos()
-    return pos and Point(pos) or nil
-end

@@ -39,8 +39,8 @@ local util = reqscript('internal/design/util')
 local utils = require('utils')
 local widgets = require('gui.widgets')
 
+local get_mouse_map_pos = reqscript('internal/mouse-map-pos').get_mouse_map_pos
 local Point = util.Point
-local getMousePoint = util.getMousePoint
 
 local to_pen = dfhack.pen.parse
 local guide_tile_pen = to_pen{
@@ -740,7 +740,7 @@ function Design:init()
                             self.placing_extra.active=true
                             self.placing_extra.index=#self.extra_points + 1
                         elseif #self.marks > 0 then
-                            local mouse_pos = getMousePoint()
+                            local mouse_pos = self:get_mouse_point()
                             if mouse_pos then table.insert(self.extra_points, mouse_pos) end
                         end
                         self.needs_update = true
@@ -953,6 +953,11 @@ function Design:get_area_text()
     return label .. ('%dx%dx%d (%d tile%s)'):format(width, height, depth, tiles, plural)
 end
 
+function Design:get_mouse_point()
+    local pos = get_mouse_map_pos(self)
+    return pos and Point(pos)
+end
+
 function Design:get_mark_text()
     local label_text = {}
     local marks = self.marks
@@ -973,7 +978,7 @@ function Design:get_mark_text()
         end
     end
 
-    local mouse_pos = getMousePoint()
+    local mouse_pos = self:get_mouse_point()
     if mouse_pos then
         table.insert(label_text, ('Mouse: %d, %d, %d'):format(mouse_pos.x, mouse_pos.y, mouse_pos.z))
     end
@@ -991,7 +996,7 @@ end
 function Design:shape_needs_update()
     if self.needs_update then return true end
 
-    local mouse_pos = getMousePoint()
+    local mouse_pos = self:get_mouse_point()
     if mouse_pos then
         local mouse_moved = not self.last_mouse_point and mouse_pos or
             (self.last_mouse_point ~= mouse_pos)
@@ -1079,7 +1084,7 @@ function Design:get_view_bounds()
     local max_z = self.marks[1].z
 
     local marks_plus_next = copyall(self.marks)
-    local mouse_pos = getMousePoint()
+    local mouse_pos = self:get_mouse_point()
     if mouse_pos then
         if not self.placing_mark.active then
             -- only get the z coord from the mouse position
@@ -1106,7 +1111,7 @@ function Design:onRenderFrame(dc, rect)
     self.subviews.mark_text:updateLayout()
     Design.super.onRenderFrame(self, dc, rect)
 
-    local mouse_pos = getMousePoint()
+    local mouse_pos = self:get_mouse_point()
     local shape = self.subviews.shape:getOptionValue()
 
     if self.placing_mark.active and self.placing_mark.index and mouse_pos then
@@ -1179,7 +1184,7 @@ function Design:onRenderFrame(dc, rect)
     end
 
     -- Show mouse guidelines
-    if self.subviews.show_guides:getOptionValue() and mouse_pos and not self:getMouseFramePos() then
+    if self.subviews.show_guides:getOptionValue() and mouse_pos and dfhack.gui.getMousePos() and not self:getMouseFramePos() then
         local map_x, map_y = dfhack.maps.getTileSize()
         local horiz_bounds = {x1=0, x2=map_x, y1=mouse_pos.y, y2=mouse_pos.y, z1=mouse_pos.z, z2=mouse_pos.z}
         guidm.renderMapOverlay(function() return guide_tile_pen end, horiz_bounds)
@@ -1299,7 +1304,7 @@ function Design:onInput(keys)
 
     local pos = nil
     if keys._MOUSE_L and not self:getMouseFramePos() then
-        pos = getMousePoint()
+        pos = dfhack.gui.getMousePos() and self:get_mouse_point()
         if not pos then return true end
         guidm.setCursorPos(dfhack.gui.getMousePos())
     elseif keys.SELECT then

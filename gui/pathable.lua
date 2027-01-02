@@ -5,10 +5,15 @@ local gui = require('gui')
 local plugin = require('plugins.pathable')
 local widgets = require('gui.widgets')
 
+local get_mouse_map_pos = reqscript('internal/mouse-map-pos').get_mouse_map_pos
+
 -- ------------------------------
 -- FollowMousePage
 
 FollowMousePage = defclass(FollowMousePage, widgets.Panel)
+FollowMousePage.ATTRS {
+    window=DEFAULT_NIL,
+}
 
 function FollowMousePage:init()
     self:addviews{
@@ -50,7 +55,7 @@ end
 
 function FollowMousePage:onRenderBody()
     local target = self.subviews.lock:getOptionValue() and
-            self.saved_target or dfhack.gui.getMousePos()
+            self.saved_target or get_mouse_map_pos(self.window)
     self.saved_target = target
 
     local group = self.subviews.group
@@ -171,11 +176,17 @@ function Pathable:init()
             view_id='pages',
             frame={t=3, l=0, b=0, r=0},
             subviews={
-                FollowMousePage{},
+                FollowMousePage{window=self},
                 DepotPage{},
             },
         },
     }
+end
+
+function Pathable:onRenderFrame(dc, rect)
+    Pathable.super.onRenderFrame(self, dc, rect)
+    -- remember the tile under the mouse also while the target is locked or the Depot tab is open
+    get_mouse_map_pos(self)
 end
 
 -- ------------------------------

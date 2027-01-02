@@ -2,6 +2,8 @@ local gui = require('gui')
 local guidm = require('gui.dwarfmode')
 local widgets = require('gui.widgets')
 
+local get_mouse_map_pos = reqscript('internal/mouse-map-pos').get_mouse_map_pos
+
 local function is_good_item(item, include)
     if not item then return false end
     if not item.flags.on_ground or item.flags.garbage_collect or
@@ -48,7 +50,7 @@ function Autodump:init()
             key='CUSTOM_CTRL_D',
             auto_width=true,
             on_activate=self:callback('do_dump'),
-            enabled=function() return dfhack.gui.getMousePos() end,
+            enabled=function() return get_mouse_map_pos(self) end,
         },
         widgets.HotkeyLabel{
             frame={l=0},
@@ -297,7 +299,7 @@ function Autodump:onRenderFrame(dc, rect)
     end
 
     -- draw selection box and cursor (blinking when in ascii mode)
-    local cursor = dfhack.gui.getMousePos()
+    local cursor = get_mouse_map_pos(self)
     local selection_bounds = self:get_bounds(cursor)
     if selection_bounds and (dfhack.screen.inGraphicsMode() or gui.blink_visible(500)) then
         guidm.renderMapOverlay(
@@ -307,7 +309,7 @@ function Autodump:onRenderFrame(dc, rect)
 end
 
 function Autodump:do_dump(pos)
-    pos = pos or dfhack.gui.getMousePos()
+    pos = pos or get_mouse_map_pos(self)
     if not pos then --We check this before calling
         qerror('Autodump:do_dump called with bad pos!')
     end
@@ -408,7 +410,10 @@ function AutodumpScreen:init()
     self:addviews{
         self.window,
         widgets.DimensionsTooltip{
-            get_anchor_pos_fn=function() return self.window.mark end,
+            -- hidden over the window and off the map, where its size would not match the selection box
+            get_anchor_pos_fn=function()
+                return not self.window:getMouseFramePos() and dfhack.gui.getMousePos() and self.window.mark
+            end,
         },
     }
 end

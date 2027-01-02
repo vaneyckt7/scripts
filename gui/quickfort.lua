@@ -9,6 +9,7 @@ local quickfort_list = reqscript('internal/quickfort/list')
 local quickfort_parse = reqscript('internal/quickfort/parse')
 local quickfort_preview = reqscript('internal/quickfort/preview')
 local quickfort_transform = reqscript('internal/quickfort/transform')
+local get_mouse_map_pos = reqscript('internal/mouse-map-pos').get_mouse_map_pos
 
 local dialogs = require('gui.dialogs')
 local gui = require('gui')
@@ -292,7 +293,7 @@ Quickfort.ATTRS {
     filter='',
 }
 function Quickfort:init()
-    self.saved_cursor = dfhack.gui.getMousePos() or {x=0, y=0, z=0}
+    self.saved_cursor = get_mouse_map_pos(self) or {x=0, y=0, z=0}
 
     self:addviews{
         widgets.ResizingPanel{subviews={
@@ -677,19 +678,20 @@ function Quickfort:onRenderFrame(dc, rect)
     Quickfort.super.onRenderFrame(self, dc, rect)
 
     if not self.blueprint_name then return end
-    if not dfhack.screen.inGraphicsMode() and not gui.blink_visible(500) then
-        return
-    end
 
     -- if the (non-locked) cursor has moved since last preview processing or any
     -- settings have changed, regenerate the preview
-    local cursor = dfhack.gui.getMousePos() or self.saved_cursor
-    if self.dirty or not same_xyz(self.saved_cursor, cursor) then
+    local cursor = get_mouse_map_pos(self) or self.saved_cursor
+    if self.dirty or not (self.cursor_locked or same_xyz(self.saved_cursor, cursor)) then
         if not self.cursor_locked then
             self.saved_cursor = cursor
         end
         self:refresh_preview()
         self.dirty = false
+    end
+
+    if not dfhack.screen.inGraphicsMode() and not gui.blink_visible(500) then
+        return
     end
 
     local tiles = self.saved_preview.tiles
