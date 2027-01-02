@@ -43,7 +43,7 @@ Valid filters:
     The state of the material. Values can be the numerical or text ID.
     Run ``lua @df.matter_state`` for a full list of valid values.
 - ``-active <TRUE/FALSE>``:
-    Whether the preference is active or not (?)
+    Whether the preference's ``visible`` flag is set. Defaults to TRUE for new preferences.
 
 
 Other arguments:

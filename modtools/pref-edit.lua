@@ -44,7 +44,7 @@ Valid filters:
     The state of the material. Values can be the numerical or text ID.
     Run ``lua @df.matter_state`` for a full list of valid values.
 - ``-active <TRUE/FALSE>``:
-    Whether the preference is active or not (?)
+    Whether the preference's ``visible`` flag is set. Defaults to TRUE for new preferences.
 
 
 Other arguments:
@@ -91,7 +91,13 @@ function hasPreference(unit, details)
   for index, preference in ipairs(unit.status.current_soul.preferences) do
     local valid = true
     for variable, value in pairs(details) do
-      if preference[variable] ~= value then
+      local current
+      if variable == "active" then
+        current = preference.flags.visible
+      else
+        current = preference[variable]
+      end
+      if current ~= value then
         valid = false
         break
       end
@@ -132,7 +138,7 @@ function addPreference(unit, details)
     mattype = details.mattype or -1,
     matindex = details.matindex or -1,
     mat_state = details.mat_state or 0,
-    active = details.active or true,
+    flags = {visible = details.active ~= false},
     prefstring_seed = 1, --?
   }
 
@@ -140,13 +146,6 @@ function addPreference(unit, details)
   -- TODO
 
   unit.status.current_soul.preferences:insert("#", info)
-end
-
--- Changes the provided details of a unit's existing preference at the given index
-local function modifyPreference(unit, details, index)
-  for k, v in pairs(details) do
-    unit.status.current_soul.preferences[index][k] = v
-  end
 end
 
 -- Removes a preference matching provided details

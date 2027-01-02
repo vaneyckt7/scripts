@@ -1,40 +1,46 @@
 -- Adjust all preferences of one or all dwarves in play
 -- by vjek
 
-utils = require 'utils'
 pss_counter = pss_counter or 31415926
 
+local function find_material(token)
+    return dfhack.matinfo.find(token) or qerror('This world has no material ' .. token)
+end
+
 -- ---------------------------------------------------------------------------
-function insert_preference(unit, preftype, val1)
+-- builds a new preference and inserts it at the end of the given Lua list
+function insert_preference(prefs, preftype, val1)
+    local pref = df.unit_preference:new()
+    table.insert(prefs, pref)
     if preftype == df.unitpref_type.LikeMaterial then
-        utils.insert_or_update(unit.status.current_soul.preferences, {
-            new = true,
+        pref:assign{
             type = preftype,
             poetic_form_id = -1, -- only set this field, because it's one of the largest in the union
-            mattype = dfhack.matinfo.find(val1).type,
+            mattype = find_material(val1).type,
             mat_state = df.matter_state.Solid,
-            matindex = dfhack.matinfo.find(val1).index,
-            active = true,
+            matindex = find_material(val1).index,
+            flags = {visible = true},
             prefstring_seed = pss_counter,
-        }, 'prefstring_seed')
+        }
         -- mattype for some is non zero, those non-inorganic like creature:gazelle:hoof is 42,344
     elseif preftype == df.unitpref_type.LikeFood then
         consumable_type = val1[1]
         consumable_name = val1[2]
-        utils.insert_or_update(unit.status.current_soul.preferences, {
-            new = true,
+        pref:assign{
             type = preftype,
             item_type = consumable_type,
-            item_subtype = dfhack.matinfo.find(consumable_name).subtype,
-            mattype = dfhack.matinfo.find(consumable_name).type,
+            item_subtype = find_material(consumable_name).subtype,
+            mattype = find_material(consumable_name).type,
             mat_state = df.matter_state.Solid,
-            matindex = dfhack.matinfo.find(consumable_name).index,
-            active = true,
+            matindex = find_material(consumable_name).index,
+            flags = {visible = true},
             prefstring_seed = pss_counter,
-        }, 'prefstring_seed')
+        }
     elseif df.unitpref_type[preftype] ~= nil then
-        utils.insert_or_update(unit.status.current_soul.preferences, {
-            new = true,
+        if not val1 then
+            qerror('This world lacks the target of a ' .. df.unitpref_type[preftype] .. ' preference')
+        end
+        pref:assign{
             type = preftype,
             -- only set poetic_form_id because it's the largest field in the union.
             -- setting a smaller field would truncate larger values
@@ -43,9 +49,9 @@ function insert_preference(unit, preftype, val1)
             mattype = -1,
             mat_state = df.matter_state.Solid,
             matindex = -1,
-            active = true,
+            flags = {visible = true},
             prefstring_seed = pss_counter,
-        }, 'prefstring_seed')
+        }
     else
         error('Unrecognized preference type: ' .. tostring(preftype))
     end
@@ -59,74 +65,81 @@ function brainwash_unit(unit, profile)
         return
     end
 
+    -- build the new preferences first so that an error leaves the unit's current ones alone
+    local prefs = {}
     if profile == "IDEAL" then
         -- Material Likes: IRON(0),STEEL(8),ADAMANTINE(25)
-        insert_preference(unit, df.unitpref_type.LikeMaterial, "IRON")
-        insert_preference(unit, df.unitpref_type.LikeMaterial, "STEEL")
-    --  insert_preference(unit, df.unitpref_type.LikeMaterial, "ADAMANTINE")
+        insert_preference(prefs, df.unitpref_type.LikeMaterial, "IRON")
+        insert_preference(prefs, df.unitpref_type.LikeMaterial, "STEEL")
+    --  insert_preference(prefs, df.unitpref_type.LikeMaterial, "ADAMANTINE")
 
         -- Item likes: (WEAPON, ARMOR, SHIELD)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.WEAPON)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.ARMOR)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.SHIELD)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.WEAPON)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.ARMOR)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.SHIELD)
 
         -- Plant Likes: "Likes plump helmets for their rounded tops"
-        insert_preference(unit, df.unitpref_type.LikePlant, dfhack.matinfo.find("MUSHROOM_HELMET_PLUMP:STRUCTURAL").index)
-    --  insert_preference(unit, df.unitpref_type.LikePlant, dfhack.matinfo.find("PEACH").index)
+        insert_preference(prefs, df.unitpref_type.LikePlant, find_material("MUSHROOM_HELMET_PLUMP:STRUCTURAL").index)
+    --  insert_preference(prefs, df.unitpref_type.LikePlant, dfhack.matinfo.find("PEACH").index)
 
         -- Prefers to consume drink: (From plump helmets we get dwarven wine)
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.DRINK, "MUSHROOM_HELMET_PLUMP:DRINK"})
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.DRINK, "MUSHROOM_HELMET_PLUMP:DRINK"})
         -- Prefers to consume food: (plump helmets, mushrooms)
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.PLANT, "MUSHROOM_HELMET_PLUMP:MUSHROOM"})
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.PLANT, "MUSHROOM_HELMET_PLUMP:MUSHROOM"})
         -- Prefers to consume prepared meals: (quarry bush)
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.FOOD, "BUSH_QUARRY"})
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.FOOD, "BUSH_QUARRY"})
 
         -- Creature detests (TROLL, BIRD_BUZZARD, BIRD_VULTURE, CRUNDLE)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.TROLL)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.BIRD_BUZZARD)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.BIRD_VULTURE)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.CRUNDLE)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.TROLL)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.BIRD_BUZZARD)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.BIRD_VULTURE)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.CRUNDLE)
         if #df.global.world.poetic_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikePoeticForm, 0) -- this just inserts the first song out of typically many.
+            insert_preference(prefs, df.unitpref_type.LikePoeticForm, 0) -- this just inserts the first song out of typically many.
         end
         if #df.global.world.musical_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikeMusicalForm, 0) -- same goes for music
+            insert_preference(prefs, df.unitpref_type.LikeMusicalForm, 0) -- same goes for music
         end
         if #df.global.world.dance_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikeDanceForm, 0) -- and dancing
+            insert_preference(prefs, df.unitpref_type.LikeDanceForm, 0) -- and dancing
         end
         -- end IDEAL profile
 
     elseif profile == "GOTH" then
-        insert_preference(unit, df.unitpref_type.LikeMaterial, "CREATURE_MAT:DWARF:SKIN")
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.CORPSE)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.CORPSEPIECE)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.REMAINS)
-        insert_preference(unit, df.unitpref_type.LikeItem, df.item_type.COFFIN)
-        insert_preference(unit, df.unitpref_type.LikeColor, list_of_colors.BLACK)
-        insert_preference(unit, df.unitpref_type.LikeShape, list_of_shapes.CROSS)
-        insert_preference(unit, df.unitpref_type.LikePlant, dfhack.matinfo.find("GLUMPRONG").index)
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.DRINK, "WEED_RAT:DRINK"})
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.DRINK, "SLIVER_BARB:DRINK"})
-        insert_preference(unit, df.unitpref_type.LikeFood, {df.item_type.PLANT, "TUBER_BLOATED:STRUCTURAL"})
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.ELF)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.HUMAN)
-        insert_preference(unit, df.unitpref_type.HateCreature, list_of_creatures.DWARF)
-        if list_of_creatures.DEMON_1 and df.global.world.raws.creatures.all[list_of_creatures.DEMON_1].prefstring[0] ~= '' then
-            insert_preference(unit, df.unitpref_type.LikeCreature, list_of_creatures.DEMON_1)
+        insert_preference(prefs, df.unitpref_type.LikeMaterial, "CREATURE_MAT:DWARF:SKIN")
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.CORPSE)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.CORPSEPIECE)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.REMAINS)
+        insert_preference(prefs, df.unitpref_type.LikeItem, df.item_type.COFFIN)
+        insert_preference(prefs, df.unitpref_type.LikeColor, list_of_colors.BLACK)
+        insert_preference(prefs, df.unitpref_type.LikeShape, list_of_shapes.CROSS)
+        insert_preference(prefs, df.unitpref_type.LikePlant, find_material("GLUMPRONG").index)
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.DRINK, "WEED_RAT:DRINK"})
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.DRINK, "SLIVER_BARB:DRINK"})
+        insert_preference(prefs, df.unitpref_type.LikeFood, {df.item_type.PLANT, "TUBER_BLOATED:STRUCTURAL"})
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.ELF)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.HUMAN)
+        insert_preference(prefs, df.unitpref_type.HateCreature, list_of_creatures.DWARF)
+        if list_of_creatures.DEMON_1 and #df.global.world.raws.creatures.all[list_of_creatures.DEMON_1].prefstring > 0 then
+            insert_preference(prefs, df.unitpref_type.LikeCreature, list_of_creatures.DEMON_1)
         end
         if #df.global.world.poetic_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikePoeticForm, #df.global.world.poetic_forms.all - 1) -- this just inserts the last song out of typically many.
+            insert_preference(prefs, df.unitpref_type.LikePoeticForm, #df.global.world.poetic_forms.all - 1) -- this just inserts the last song out of typically many.
         end
         if #df.global.world.musical_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikeMusicalForm, #df.global.world.musical_forms.all - 1) -- same goes for music
+            insert_preference(prefs, df.unitpref_type.LikeMusicalForm, #df.global.world.musical_forms.all - 1) -- same goes for music
         end
         if #df.global.world.dance_forms.all > 0 then
-            insert_preference(unit, df.unitpref_type.LikeDanceForm, #df.global.world.dance_forms.all - 1) -- and dancing
+            insert_preference(prefs, df.unitpref_type.LikeDanceForm, #df.global.world.dance_forms.all - 1) -- and dancing
         end
         -- end GOTH profile
     else
         error("Unrecognized profile: " .. profile)
+    end
+
+    clear_preferences(unit)
+    for _,pref in ipairs(prefs) do
+        unit.status.current_soul.preferences:insert('#', pref)
     end
 
     prefcount = #(unit.status.current_soul.preferences)
@@ -326,17 +339,10 @@ build_all_lists(false)
 local opt = ({...})[1]
 
 function handle_one(profile)
-    local unit = dfhack.gui.getSelectedUnit(true)
-    if unit == nil then
-        print ("No unit available!  Aborting with extreme prejudice.")
-        return
-    end
-    clear_preferences(unit)
-    brainwash_unit(unit, profile)
+    brainwash_unit(dfhack.gui.getSelectedUnit(true), profile)
 end
 
 function handle_all(profile)
-    clearpref_all_dwarves()
     adjust_all_dwarves(profile)
 end
 
