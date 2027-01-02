@@ -55,6 +55,7 @@ Template for new versions:
 - `gui/autodump`: destroying a container now leaves its contents on the ground instead of without a position; liquids and powders are lost
 - `gui/autodump`: containers with a creature inside (e.g. an occupied cage) are no longer destroyed
 - `gui/autodump`: "Undo" now also makes items visible and usable again when they were destroyed twice
+- `quickfort`: magma forges, smelters, glass furnaces, and kilns can now be placed over channels, ramps, and stairs, as in the game's own UI (the center tile must still be a floor)
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
