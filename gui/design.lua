@@ -34,6 +34,7 @@ local plugin = require('plugins.design')
 local quickfort = reqscript('quickfort')
 local shapes = reqscript('internal/design/shapes')
 local textures = require('gui.textures')
+local tile_material = require('tile-material')
 local util = reqscript('internal/design/util')
 local utils = require('utils')
 local widgets = require('gui.widgets')
@@ -288,6 +289,67 @@ function DesignDebugWindow:render(dc)
 end
 
 --
+-- Dig or construct
+--
+
+local DIG_TO_CONSTRUCTION = {u='Cu', j='Cd', i='Cx', r='Cr'}
+local CONSTRUCTION_TO_DIG = {Cf='d', Cr='r', CF='F'}
+
+-- the dig keys that give each natural shape the wanted shape, or that it already has
+local DIG_KEYS = {WALL='dujirF', FORTIFICATION='dujir',
+    FLOOR='dj', BOULDER='dj', PEBBLES='dj', SAPLING='dj', SHRUB='dj', RAMP='jr', STAIR_UP='ij'}
+local UNDIGGABLE_MATERIALS = {CONSTRUCTION=true, TREE=true, MUSHROOM=true, MAGMA=true, HFS=true, UNDERWORLD_GATE=true}
+
+-- tile-material mixes up local features (like adamantine tubes) when the fort crosses a world tile border
+local TILE_MATERIALS = copyall(tile_material.NoPlantMats)
+TILE_MATERIALS[df.tiletype_material.FEATURE] = function(pos)
+    local block, flags = dfhack.maps.getTileBlock(pos), dfhack.maps.getTileFlags(pos)
+    local feature
+    if flags.feature_local then
+        feature = dfhack.maps.getLocalInitFeature(block.region_pos, block.local_feature)
+    elseif flags.feature_global then
+        feature = dfhack.maps.getGlobalInitFeature(block.global_feature)
+    end
+    -- caverns have no rock of their own, but rock can cave in onto their tiles
+    return feature and feature._type._fields.mat_type and dfhack.matinfo.decode(feature)
+end
+
+local function can_dig(dig_key, pos, flags, tiletype)
+    -- dig blindly, so that the player doesn't learn what is there
+    if flags.hidden then return dig_key ~= 'F' end
+    local tileattrs = df.tiletype.attrs[tiletype]
+    local shape = df.tiletype_shape[tileattrs.shape]
+    if not (DIG_KEYS[shape] or ''):find(dig_key) then return false end
+    -- floors and ramps that are already there stay as they are: quickfort gives them no dig order
+    if (dig_key == 'd' or dig_key == 'r') and shape ~= 'WALL' and shape ~= 'FORTIFICATION' then return true end
+    -- tree trunks and mushroom caps have the shape of natural walls and floors, but miners can't dig them
+    if UNDIGGABLE_MATERIALS[df.tiletype_material[tileattrs.material]]
+        or df.tiletype[tiletype]:startswith('BurningTree') then return false end
+    -- slade can be smoothed and carved, but not dug
+    local mat = dig_key ~= 'F' and tile_material.GetTileMatSpec(TILE_MATERIALS, pos)
+    return not (mat and mat.material.flags.UNDIGGABLE)
+end
+
+-- returns the quickfort mode and key that give the tile the shape that desig (a dig or build key) stands for
+function choose_dig_or_construct(desig, pos)
+    local dig_key = CONSTRUCTION_TO_DIG[desig] or (DIG_TO_CONSTRUCTION[desig] and desig)
+    local flags = dfhack.maps.getTileFlags(pos)
+    if flags and dig_key then
+        local tiletype = dfhack.maps.getTileType(pos)
+        if can_dig(dig_key, pos, flags, tiletype) then
+            local tileattrs = df.tiletype.attrs[tiletype]
+            -- only smooth walls can be carved, and soil and tree roots can't be smoothed: dig them out to construct there later
+            if dig_key == 'F' and tileattrs.special ~= df.tiletype_special.SMOOTH then
+                local material = df.tiletype_material[tileattrs.material]
+                dig_key = (material == 'SOIL' or material == 'ROOT') and 'd' or 's'
+            end
+            return 'dig', dig_key
+        end
+    end
+    return 'build', DIG_TO_CONSTRUCTION[desig] or desig
+end
+
+--
 -- Design
 --
 
@@ -465,6 +527,17 @@ function Design:init()
                         },
                     },
                 },
+                widgets.ToggleHotkeyLabel{
+                    view_id='dig_or_construct',
+                    key='CUSTOM_C',
+                    label='Dig or construct as needed:',
+                    initial_option=false,
+                    on_change=function() self.needs_update = true end,
+                    visible=function()
+                        local mode = self.subviews.mode:getOptionValue()
+                        return mode.mode == 'build' or DIG_TO_CONSTRUCTION[mode.desig] ~= nil
+                    end,
+                },
                 widgets.CycleHotkeyLabel{
                     view_id='priority',
                     key='CUSTOM_SHIFT_P',
@@ -474,7 +547,8 @@ function Design:init()
                     initial_option=4,
                     visible=function()
                         local mode = self.subviews.mode:getOptionValue()
-                        return mode.mode == 'dig' and mode.desig ~= 'x'
+                        if mode.mode == 'build' then return self.subviews.dig_or_construct:getOptionValue() end
+                        return mode.desig ~= 'x'
                     end,
                 },
                 widgets.HotkeyLabel{
@@ -790,9 +864,8 @@ function Design:init()
                     subviews={
                         widgets.Panel{
                             -- area expands with window
-                            frame={t=0, b=2},
+                            frame={t=0, b=1},
                             autoarrange_subviews=true,
-                            autoarrange_gap=1,
                             subviews={
                                 widgets.WrappedLabel{
                                     text_to_wrap=self:callback('get_action_text'),
@@ -1396,7 +1469,6 @@ end
 
 -- Commit the shape using quickfort API
 function Design:commit()
-    local data = {}
     local shape = self.subviews.shape:getOptionValue()
     local prio = self.subviews.priority:getOptionValue()
     local top_left, bot_right = shape:get_true_dims()
@@ -1404,33 +1476,6 @@ function Design:commit()
 
     -- Means mo marks set
     if not view_bounds then return end
-
-    local mode = self.subviews.mode:getOptionValue().mode
-    -- Generates the params for quickfort API
-    local function generate_params(grid, position)
-        -- local top_left, bot_right = shape:get_true_dims()
-        for zlevel = 0, math.abs(view_bounds.z1 - view_bounds.z2) do
-            data[zlevel] = {}
-            for row = 0, math.abs(bot_right.y - top_left.y) do
-                data[zlevel][row] = {}
-                for col = 0, math.abs(bot_right.x - top_left.x) do
-                    if grid[col] and grid[col][row] then
-                        local desig = self:get_designation(Point{x=col, y=row, z=zlevel})
-                        if desig ~= '`' then
-                            data[zlevel][row][col] =
-                            desig .. (mode ~= 'build' and tostring(prio) or '')
-                        end
-                    end
-                end
-            end
-        end
-
-        return {
-            data = data,
-            pos = position,
-            mode = mode,
-        }
-    end
 
     local start = {
         x = top_left.x,
@@ -1447,8 +1492,32 @@ function Design:commit()
         grid[0][0] = true
     end
 
-    local params = generate_params(grid, start)
-    quickfort.apply_blueprint(params)
+    local selected_mode = self.subviews.mode:getOptionValue().mode
+    local dig_or_construct = self.subviews.dig_or_construct:getOptionValue()
+    -- quickfort applies one mode at a time
+    local data = {dig={}, build={}}
+    for zlevel = 0, math.abs(view_bounds.z1 - view_bounds.z2) do
+        for row = 0, math.abs(bot_right.y - top_left.y) do
+            for col = 0, math.abs(bot_right.x - top_left.x) do
+                if grid[col] and grid[col][row] then
+                    local mode, desig = selected_mode, self:get_designation(Point{x=col, y=row, z=zlevel})
+                    if desig ~= '`' then
+                        if dig_or_construct and (mode == 'build' or DIG_TO_CONSTRUCTION[desig]) then
+                            mode, desig = choose_dig_or_construct(desig,
+                                xyz2pos(start.x + col, start.y + row, start.z + zlevel))
+                        end
+                        ensure_keys(data[mode], zlevel, row)[col] = desig .. (mode ~= 'build' and tostring(prio) or '')
+                    end
+                end
+            end
+        end
+    end
+
+    for _, mode in ipairs{'dig', 'build'} do
+        if next(data[mode]) then
+            quickfort.apply_blueprint{data=data[mode], pos=start, mode=mode}
+        end
+    end
 
     -- Only clear points if we're autocommit, or if we're doing a complex shape and still placing
     local autocommit = self.subviews.autocommit:getOptionValue()
