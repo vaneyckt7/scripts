@@ -46,9 +46,13 @@ local function is_valid_tile_base(pos)
     return not flags.hidden and flags.flow_size <= 1 and occupancy.building == 0
 end
 
+-- returns nil if the tile is hidden, flooded, occupied, or not on the map
+local function get_usable_tile_shape(pos)
+    if is_valid_tile_base(pos) then return df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape end
+end
+
 local function is_valid_tile_generic(pos)
-    if not is_valid_tile_base(pos) then return false end
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
+    local shape = get_usable_tile_shape(pos)
     return shape == df.tiletype_shape.FLOOR or
             shape == df.tiletype_shape.BOULDER or
             shape == df.tiletype_shape.PEBBLES or
@@ -63,7 +67,9 @@ local function is_valid_tile_inside(pos)
 end
 
 local function is_valid_tile_dirt(pos)
-    local tileattrs = df.tiletype.attrs[dfhack.maps.getTileType(pos)]
+    local tiletype = dfhack.maps.getTileType(pos)
+    if not tiletype then return false end
+    local tileattrs = df.tiletype.attrs[tiletype]
     local shape = tileattrs.shape
     local mat = tileattrs.material
     local bad_shape =
@@ -109,9 +115,7 @@ local function is_valid_tile_farm(pos)
 end
 
 -- essentially, anywhere you could build a construction, plus constructed floors
-local function is_valid_tile_has_space(pos)
-    if not is_valid_tile_base(pos) then return false end
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
+local function shape_has_space(shape)
     return shape == df.tiletype_shape.EMPTY or
             shape == df.tiletype_shape.FLOOR or
             shape == df.tiletype_shape.BOULDER or
@@ -123,16 +127,20 @@ local function is_valid_tile_has_space(pos)
             shape == df.tiletype_shape.SHRUB
 end
 
+local function is_valid_tile_has_space(pos)
+    return shape_has_space(get_usable_tile_shape(pos))
+end
+
 local function is_valid_tile_has_space_or_is_ramp(pos)
-    if not is_valid_tile_base(pos) then return false end
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
-    return is_valid_tile_has_space(pos) or shape == df.tiletype_shape.RAMP
+    local shape = get_usable_tile_shape(pos)
+    return shape_has_space(shape) or shape == df.tiletype_shape.RAMP
 end
 
 local function is_valid_tile_machine(pos)
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
-    local basic_shape = df.tiletype_shape.attrs[shape].basic_shape
-    return is_valid_tile_has_space_or_is_ramp(pos) or basic_shape == df.tiletype_shape_basic.Stair
+    local shape = get_usable_tile_shape(pos)
+    if not shape then return false end
+    return shape_has_space(shape) or shape == df.tiletype_shape.RAMP or
+            df.tiletype_shape.attrs[shape].basic_shape == df.tiletype_shape_basic.Stair
 end
 
 -- the game allows channels, endless pits, ramps, and stairs under any tile of a magma building except its center
@@ -208,28 +216,20 @@ end
 
 -- for wells
 local function is_tile_empty_and_floor_adjacent(pos)
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
-    if not is_valid_tile_base(pos) or
-            (shape ~= df.tiletype_shape.EMPTY and
-             shape ~= df.tiletype_shape.RAMP_TOP) then
-        return false
-    end
+    local shape = get_usable_tile_shape(pos)
+    if shape ~= df.tiletype_shape.EMPTY and shape ~= df.tiletype_shape.RAMP_TOP then return false end
     return is_tile_floor_adjacent(pos)
 end
 
 -- for floor hatches, grates, and bars
 local function is_tile_coverable(pos)
-    local shape = df.tiletype.attrs[dfhack.maps.getTileType(pos)].shape
-    if not is_valid_tile_base(pos) or
-            (shape ~= df.tiletype_shape.FLOOR and
-             shape ~= df.tiletype_shape.EMPTY and
-             shape ~= df.tiletype_shape.RAMP_TOP and
-             shape ~= df.tiletype_shape.STAIR_UP and
-             shape ~= df.tiletype_shape.STAIR_UPDOWN and
-             shape ~= df.tiletype_shape.STAIR_DOWN) then
-        return false
-    end
-    return true
+    local shape = get_usable_tile_shape(pos)
+    return shape == df.tiletype_shape.FLOOR or
+            shape == df.tiletype_shape.EMPTY or
+            shape == df.tiletype_shape.RAMP_TOP or
+            shape == df.tiletype_shape.STAIR_UP or
+            shape == df.tiletype_shape.STAIR_UPDOWN or
+            shape == df.tiletype_shape.STAIR_DOWN
 end
 
 --
