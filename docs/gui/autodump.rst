@@ -33,3 +33,8 @@ them. When you click the destroy button (or hit the hotkey), `gui/autodump`
 will force-pause the game and enable an "Undo" button, just in case you want
 those items back. Once you exit the `gui/autodump` tool, those items will be
 unrecoverable.
+
+If you destroy a container, its contents are left on the ground when you exit
+the tool. Liquids (e.g. drinks) and powders (e.g. flour or dye) can't lie on the
+ground and are lost, and live vermin escape. Containers with a creature inside
+(e.g. an occupied cage) are not destroyed.

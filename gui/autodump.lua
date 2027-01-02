@@ -17,6 +17,53 @@ local function is_good_item(item, include)
     return true
 end
 
+local function restore_flags(item_spec)
+    item_spec.item.flags.forbid = item_spec.flags.forbid
+    item_spec.item.flags.hidden = item_spec.flags.hidden
+end
+
+-- dfhack.items functions refuse to move an item that is used by a job, so its links to jobs are taken off during the move.
+-- Afterwards, the jobs go on with the moved item.
+local function move_and_keep_jobs(item, move_fn, destination)
+    local refs = item.specific_refs
+    local job_refs = {}
+    for i=#refs-1,0,-1 do
+        if refs[i].type == df.specific_ref_type.JOB then
+            table.insert(job_refs, refs[i])
+            refs:erase(i)
+        end
+    end
+    local moved = move_fn(item, destination)
+    for _,ref in ipairs(job_refs) do
+        refs:insert('#', ref)
+    end
+    return moved
+end
+
+-- Also moves the contents to the ground: DF does not do that when it deletes a container, so they would be left without
+-- a position. If the item or something inside it can't be moved, the item is kept with its contents and this returns false.
+local function destroy_item(item)
+    local pos = xyz2pos(dfhack.items.getPosition(item))
+    local contents = dfhack.items.getContainedItems(item)
+    if not dfhack.items.remove(item) then return false end
+    local was_in_job = {}
+    for i,content in ipairs(contents) do
+        was_in_job[i] = content.flags.in_job
+        if not move_and_keep_jobs(content, dfhack.items.moveToGround, pos) then
+            dfhack.items.moveToGround(item, pos) -- also brings back a removed item
+            for j=1,i-1 do
+                -- live vermin have already escaped: DF made a new animal, so putting the item back would leave two of them
+                if contents[j]:getType() ~= df.item_type.VERMIN then
+                    move_and_keep_jobs(contents[j], dfhack.items.moveToContainer, item)
+                    contents[j].flags.in_job = was_in_job[j] -- cleared if the item was falling because there is no floor
+                end
+            end
+            return false
+        end
+    end
+    return true
+end
+
 -----------------
 -- Autodump
 --
@@ -33,7 +80,7 @@ Autodump.ATTRS {
 function Autodump:init()
     self.mark = nil
     self.prev_help_text = ''
-    self.destroyed_items = {}
+    self.destroyed_items = {} -- by item id
     self:reset_selected_state() -- sets self.selected_*
     self:refresh_dump_items() -- sets self.dump_items
     self:reset_double_click() -- sets self.last_map_click_ms and self.last_map_click_pos
@@ -66,7 +113,7 @@ function Autodump:init()
             key='CUSTOM_CTRL_Z',
             auto_width=true,
             on_activate=self:callback('undo_destroy'),
-            enabled=function() return #self.destroyed_items > 0 end,
+            enabled=function() return next(self.destroyed_items) ~= nil end,
         },
         widgets.HotkeyLabel{
             frame={l=0},
@@ -369,26 +416,33 @@ function Autodump:do_dump(pos)
 end
 
 function Autodump:do_destroy()
-    self.parent_view.force_pause = true
     local items = #self.selected_items.list > 0 and self.selected_items.list or self.dump_items
     print(('destroying %d items'):format(#items))
     for _,item in ipairs(items) do
-        table.insert(self.destroyed_items, {item=item, flags=copyall(item.flags)})
+        if dfhack.items.getGeneralRef(item, df.general_ref_type.CONTAINS_UNIT) then
+            dfhack.printerr(('Not destroying %s: there is a creature inside.'):format(
+                dfhack.items.getDescription(item, 0, true)))
+            goto continue
+        end
+        -- when an item is destroyed twice, keep the flags from before the first time
+        ensure_key(self.destroyed_items, item.id, {item=item, flags=copyall(item.flags)})
         item.flags.forbid = true
         item.flags.hidden = true
+        ::continue::
     end
+    self.parent_view.force_pause = next(self.destroyed_items) ~= nil
     self:refresh_dump_items()
     self:reset_selected_state()
     self:updateLayout()
 end
 
 function Autodump:undo_destroy()
-    print(('undestroying %d items'):format(#self.destroyed_items))
-    for _,item_spec in ipairs(self.destroyed_items) do
-        local item = item_spec.item
-        item.flags.forbid = item_spec.flags.forbid
-        item.flags.hidden = item_spec.flags.hidden
+    local count = 0
+    for _,item_spec in pairs(self.destroyed_items) do
+        restore_flags(item_spec)
+        count = count + 1
     end
+    print(('undestroying %d items'):format(count))
     self.destroyed_items = {}
     self:refresh_dump_items()
     self.parent_view.force_pause = false
@@ -419,8 +473,12 @@ function AutodumpScreen:init()
 end
 
 function AutodumpScreen:onDismiss()
-    for _,item_spec in ipairs(self.window.destroyed_items) do
-        dfhack.items.remove(item_spec.item)
+    for _,item_spec in pairs(self.window.destroyed_items) do
+        if not destroy_item(item_spec.item) then
+            restore_flags(item_spec)
+            dfhack.printerr(('Could not destroy %s.'):format(
+                dfhack.items.getDescription(item_spec.item, 0, true)))
+        end
     end
     view = nil
 end

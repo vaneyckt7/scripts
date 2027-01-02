@@ -52,6 +52,9 @@ Template for new versions:
 - `gui/autobutcher`: a target above 2147483647 no longer wraps around to a smaller number, which could mark every animal of that group for slaughter, and a fraction now shows an error instead of making the row ignore later changes
 - `quickfort`: a stockpile or building area that is completely covered by other areas in the blueprint is now skipped instead of stopping the whole blueprint with an error
 - `quickfort`: applying or undoing ``#dig`` blueprints no longer puts orders without a priority (like those from `locate-ore`) in the same 16x16 map block ahead of priority 1
+- `gui/autodump`: destroying a container now leaves its contents on the ground instead of without a position; liquids and powders are lost
+- `gui/autodump`: containers with a creature inside (e.g. an occupied cage) are no longer destroyed
+- `gui/autodump`: "Undo" now also makes items visible and usable again when they were destroyed twice
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
