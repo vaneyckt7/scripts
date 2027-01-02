@@ -590,10 +590,14 @@ function WatchList:onDoubleClick(_, choice)
     end
 end
 
+-- autobutcher stores targets as signed 32-bit numbers, so a larger number would wrap around, possibly to 0 (butcher them all)
+local MAX_TARGET = 0x7fffffff
+
 -- check the user input for target population values
 local function checkUserInput(count, text)
-    if count == nil then
-        dlg.showMessage('Invalid Number', 'This is not a number: '..text..NEWLINE..'(for zero enter a 0)', COLOR_LIGHTRED)
+    -- only whole decimal numbers: the plugin refuses fractions, and Lua wraps a large hexadecimal number around, possibly to 0
+    if not text:find('^%s*[+-]?%d+%s*$') then
+        dlg.showMessage('Invalid Number', 'This is not a whole number: '..text..NEWLINE..'(for zero enter a 0)', COLOR_LIGHTRED)
         return false
     end
     if count < 0 then
@@ -625,7 +629,7 @@ function WatchList:editVal(desc, var)
         function(text)
             local count = tonumber(text)
             if checkUserInput(count, text) then
-                data[var] = count
+                data[var] = math.min(count, MAX_TARGET)
                 if choice.race == 1 then
                     plugin.autobutcher_setDefaultTargetAll(data.fk, data.mk, data.fa, data.ma)
                 elseif choice.race == 2 then
@@ -653,6 +657,7 @@ function WatchList:onSetRow()
         function(text)
             local count = tonumber(text)
             if checkUserInput(count, text) then
+                count = math.min(count, MAX_TARGET)
                 if choice.race == 1 then
                     plugin.autobutcher_setDefaultTargetAll(count, count, count, count)
                 elseif choice.race == 2 then

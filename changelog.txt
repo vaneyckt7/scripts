@@ -49,6 +49,7 @@ Template for new versions:
 - `quickfort`: farm plots on stone now need mud on the tile itself, not just somewhere in the same 16x16 map block, and applying a farm plot blueprint to muddy stone a second time no longer errors
 - `gui/autodump`, `gui/design`, `gui/pathable`, `gui/quickfort`, `gui/teleport`: while the mouse is over the tool's window or off the map, use the last map tile the mouse was on before that instead of the tile hidden behind the window, so clicking a button acts on the tile that the map highlights show
 - `gui/quickfort`: in ASCII mode, a click on the map no longer places the blueprint on an earlier tile, and a locked blueprint is no longer rebuilt on every frame while the mouse is on another tile
+- `gui/autobutcher`: a target above 2147483647 no longer wraps around to a smaller number, which could mark every animal of that group for slaughter, and a fraction now shows an error instead of making the row ignore later changes
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items
