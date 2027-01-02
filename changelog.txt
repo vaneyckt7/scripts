@@ -59,6 +59,8 @@ Template for new versions:
 - `quickfort`: applying a ``#build`` blueprint again no longer stops with an error at ramps and stairs that already have a building; ramps and stairs that are hidden or flooded, and tiles in unallocated map blocks, are now skipped too
 - `pref-adjust`: ``one``, ``all``, ``goth``, and ``goth_all`` set preferences again, and an error no longer leaves citizens without any preferences
 - `prefchange`, `modtools/pref-edit`: fix errors when adding, clearing, or searching for preferences, and ``modtools/pref-edit -active false`` is no longer ignored
+- `gui/sandbox`: no longer crashes the game when it is closed in adventure mode while another DFHack window is open
+- `open-legends`: with ``--no-autoquit``, closing it while another DFHack window is open no longer leaves the legends screen open, closes the other window, or leaves the map black
 
 ## Misc Improvements
 - `ban-cooking`: Split ``ban-cooking seeds`` into 'seeds' and 'seed_sources' to allow banning just seeds or seed-giving items

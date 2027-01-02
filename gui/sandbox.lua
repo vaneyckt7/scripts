@@ -515,15 +515,18 @@ function SandboxScreen:init()
 end
 
 function SandboxScreen:onDismiss()
-    self.subviews.sandbox:finalize_group()
-end
-
-function SandboxScreen:onDestroy()
     view = nil
     df.global.gamemode, df.global.gametype = self.prev_gamemode, self.prev_gametype
     if self.prev_gamemode ~= df.game_mode.DWARF then
-        dfhack.run_script('devel/pop-screen')
+        -- raise it so the game removes it before a window above can draw it: drawing it outside fort mode crashes the game
+        local fort_screen = dfhack.gui.getViewscreenByType(df.viewscreen_dwarfmodest, 0)
+        if fort_screen then
+            dfhack.screen.dismiss(fort_screen)
+            dfhack.screen.raise(fort_screen)
+        end
     end
+    -- last, so that an error in it does not leave the game in arena mode
+    self.subviews.sandbox:finalize_group()
 end
 
 if not dfhack.isMapLoaded() then

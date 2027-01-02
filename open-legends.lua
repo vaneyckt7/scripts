@@ -72,20 +72,29 @@ function LegendsManager:onInput(keys)
     return LegendsManager.super.onInput(self, keys)
 end
 
+function LegendsManager:onDismiss()
+    if not self.no_autoquit then return end
+
+    df.global.gametype = self.gametype_backup
+
+    local vec = df.global.world.world_data.midmap_data.region_details
+    vec:resize(0)
+    utils.assign(vec, self.region_details_backup)
+
+    -- raise it so the game removes it while this window is still open: otherwise the map can stay black
+    local legends = dfhack.gui.getViewscreenByType(df.viewscreen_legendsst, 0)
+    if legends then
+        dfhack.screen.dismiss(legends)
+        dfhack.screen.raise(legends)
+    end
+
+    -- disable autosaves for the remainder of this session
+    df.global.d_init.feature.autosave = df.d_init_autosave.NONE
+end
+
 function LegendsManager:onDestroy()
     if not self.no_autoquit then
         dfhack.run_command('die')
-    else
-        df.global.gametype = self.gametype_backup
-
-        local vec = df.global.world.world_data.midmap_data.region_details
-        vec:resize(0)
-        utils.assign(vec, self.region_details_backup)
-
-        dfhack.run_script('devel/pop-screen')
-
-        -- disable autosaves for the remainder of this session
-        df.global.d_init.feature.autosave = df.d_init_autosave.NONE
     end
 end
 
